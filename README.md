@@ -8,6 +8,9 @@ A crime-drama portfolio. Every project is a case file; the CV plays out as eight
 - **The brief** (`/brief`): a one-page CV for recruiters. Saves as a PDF.
 - **Case files** (`/case/[id]`): one shareable page per project, each with its own share image.
 - **Interrogation room**: ask anything about the work. Answers come from Claude (Opus 5.5) grounded only on `lib/data.ts`, or from a local keyword answerer when no API key is set.
+- **Evidence lab**: Chapter II animates the classifier pipeline step by step, from the 6,910 frames to the four surfactant grades.
+- **The wire**: a live GitHub panel in Chapter VI (public repos, top languages, latest pushes), fetched at build and refreshed hourly with `use cache`.
+- **Page cuts**: cross-document view transitions between the film, the brief and the case files.
 - **Command palette**: `Ctrl K` or `/` jumps to any chapter, case or action.
 
 ## Stack

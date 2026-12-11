@@ -578,3 +578,39 @@ export const credits: [string, string][] = [
   ["This site", "Next.js · Three.js · GSAP · Lenis"],
   ["Filmed on location in", "Dehradun, India"],
 ];
+
+export const pipeline: {
+  step: string;
+  title: string;
+  detail: string;
+  split?: string[];
+}[] = [
+  {
+    step: "01",
+    title: "6,910 frames",
+    detail: "Neonatal lung ultrasound from a tertiary NICU.",
+  },
+  {
+    step: "02",
+    title: "Video-level split",
+    detail: "Frames from one video never sit in both train and test.",
+  },
+  {
+    step: "03",
+    title: "Augmentation",
+    detail: "RandAugment, MixUp and CutMix.",
+  },
+  {
+    step: "04",
+    title: "Two backbones",
+    detail: "Ensembled for the final call.",
+    split: ["DenseNet121", "EfficientNet-B3"],
+  },
+  {
+    step: "05",
+    title: "Focal Loss",
+    detail: "Keeps the rare critical class in focus.",
+  },
+];
+
+export const lusClasses = ["LUS_0", "LUS_1", "LUS_2", "LUS_3"];

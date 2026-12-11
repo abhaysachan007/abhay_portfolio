@@ -3233,3 +3233,302 @@ html[data-motion="off"] *::after {
   color: var(--amber);
   border-color: var(--amber);
 }
+
+/* ---------- evidence lab ---------- */
+.lab {
+  position: relative;
+  z-index: 2;
+  padding-block: clamp(64px, 10vw, 120px);
+}
+.lab-kicker {
+  margin: 0;
+  font-size: 13px;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--amber);
+}
+.lab-title {
+  margin: 8px 0 clamp(28px, 4vw, 48px);
+  font-family: var(--f-display);
+  font-size: clamp(30px, 4.6vw, 56px);
+  font-weight: 900;
+  line-height: 1.05;
+  color: var(--brass-light);
+}
+.lab-flow {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 28px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+@media (min-width: 1024px) {
+  .lab-flow {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 20px;
+  }
+}
+.lab-step {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 18px 16px 20px;
+  background: rgba(23, 22, 26, 0.88);
+  border: 1px solid rgba(181, 154, 91, 0.3);
+}
+.lab-num {
+  font-size: 12px;
+  letter-spacing: 0.2em;
+  color: var(--amber);
+}
+.lab-step-title {
+  margin: 0;
+  font-family: var(--f-display);
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 1.2;
+  color: var(--bone);
+}
+.lab-detail {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--ash);
+}
+.lab-split {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+/* wire to the next step: down on phones, right on desktop; --wire is driven by GSAP */
+.lab-wire {
+  --wire: 1;
+  position: absolute;
+  left: 24px;
+  top: 100%;
+  width: 2px;
+  height: 28px;
+  background: linear-gradient(var(--amber), rgba(200, 137, 43, 0.2));
+  transform: scaleY(var(--wire));
+  transform-origin: top;
+  overflow: hidden;
+}
+.lab-wire::after {
+  content: "";
+  position: absolute;
+  left: -2px;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--bone);
+  box-shadow: 0 0 8px 2px rgba(200, 137, 43, 0.8);
+  animation: lab-pulse-y 1.6s linear infinite;
+}
+@keyframes lab-pulse-y {
+  from {
+    top: -6px;
+  }
+  to {
+    top: 100%;
+  }
+}
+@media (min-width: 1024px) {
+  .lab-wire {
+    left: 100%;
+    top: 50%;
+    width: 20px;
+    height: 2px;
+    background: linear-gradient(90deg, var(--amber), rgba(200, 137, 43, 0.2));
+    transform: scaleX(var(--wire));
+    transform-origin: left;
+  }
+  .lab-wire::after {
+    top: -2px;
+    animation-name: lab-pulse-x;
+  }
+  @keyframes lab-pulse-x {
+    from {
+      left: -6px;
+    }
+    to {
+      left: 100%;
+    }
+  }
+}
+.lab-out {
+  border-color: var(--amber);
+  background: rgba(36, 33, 29, 0.92);
+}
+.lab-classes {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 6px;
+}
+.lab-class {
+  padding: 6px 0;
+  text-align: center;
+  font-size: 13px;
+  letter-spacing: 0.1em;
+  border: 1px solid rgba(232, 225, 211, 0.25);
+  color: var(--bone);
+}
+.lab-class.is-critical {
+  background: var(--blood);
+  border-color: var(--blood);
+  color: var(--bone);
+}
+/* the base stamp multiplies onto paper; on this dark card that would erase it */
+.lab-verdict {
+  position: static;
+  align-self: flex-start;
+  max-width: 100%;
+  margin-top: 6px;
+  padding: 5px 8px 4px;
+  border-width: 3px;
+  color: #ef6b5e;
+  font-size: 12px;
+  white-space: normal;
+  mix-blend-mode: normal;
+  rotate: -4deg;
+}
+@media (prefers-reduced-motion: reduce) {
+  .lab-wire::after {
+    animation: none;
+    display: none;
+  }
+}
+
+/* ---------- the wire (live GitHub) ---------- */
+.wire {
+  margin-top: clamp(32px, 5vw, 56px);
+  padding: 20px clamp(16px, 3vw, 28px);
+  background: rgba(23, 22, 26, 0.92);
+  border: 1px solid rgba(181, 154, 91, 0.35);
+  border-top: 3px solid var(--amber);
+  color: var(--bone);
+}
+.wire-head,
+.wire-sub {
+  margin: 0 0 14px;
+  font-size: 13px;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--amber);
+}
+.wire-sub {
+  margin: 20px 0 8px;
+  color: var(--ash);
+}
+.wire-dot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-right: 6px;
+  border-radius: 50%;
+  background: #4caf50;
+  box-shadow: 0 0 0 0 rgba(76, 175, 80, 0.6);
+  animation: wire-ping 2s ease-out infinite;
+}
+@keyframes wire-ping {
+  to {
+    box-shadow: 0 0 0 10px rgba(76, 175, 80, 0);
+  }
+}
+.wire-stats {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 16px 40px;
+  margin: 0;
+}
+.wire-stats dt {
+  font-size: 12px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--ash);
+}
+.wire-stats dd {
+  margin: 4px 0 0;
+  font-family: var(--f-display);
+  font-size: 36px;
+  font-weight: 900;
+  color: var(--brass-light);
+}
+.wire-stats dd.wire-langs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  font: inherit;
+}
+.wire-list {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.wire-list li {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 4px 16px;
+  padding-bottom: 8px;
+  border-bottom: 1px dashed rgba(232, 225, 211, 0.15);
+}
+.wire-list a {
+  color: var(--bone);
+}
+.wire-meta,
+.wire-foot {
+  font-size: 13px;
+  color: var(--ash);
+}
+.wire-foot {
+  margin: 14px 0 0;
+}
+@media (prefers-reduced-motion: reduce) {
+  .wire-dot {
+    animation: none;
+  }
+}
+
+/* ---------- cut between pages: cross-document view transitions ---------- */
+@view-transition {
+  navigation: auto;
+}
+::view-transition-old(root) {
+  animation: cut-out 0.42s cubic-bezier(0.7, 0, 0.84, 0) both;
+}
+::view-transition-new(root) {
+  animation: cut-in 0.62s cubic-bezier(0.16, 1, 0.3, 1) 0.12s both;
+}
+@keyframes cut-out {
+  to {
+    opacity: 0;
+    filter: brightness(0.3) sepia(0.6);
+    scale: 0.97;
+  }
+}
+@keyframes cut-in {
+  from {
+    clip-path: inset(48% 0 48% 0);
+    filter: brightness(1.8);
+  }
+  to {
+    clip-path: inset(0 0 0 0);
+    filter: none;
+  }
+}
+html:not(.fx)::view-transition-old(root),
+html:not(.fx)::view-transition-new(root) {
+  animation-duration: 0.01s;
+  animation-delay: 0s;
+}
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-old(root),
+  ::view-transition-new(root) {
+    animation-duration: 0.01s;
+    animation-delay: 0s;
+  }
+}

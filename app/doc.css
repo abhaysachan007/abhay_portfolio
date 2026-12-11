@@ -260,3 +260,7 @@
     text-decoration: none;
   }
 }
+
+.doc-title {
+  view-transition-name: doc-title;
+}

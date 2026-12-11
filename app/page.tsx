@@ -3,8 +3,10 @@ import CaseDialog from "@/components/CaseDialog";
 import CommandPalette from "@/components/CommandPalette";
 import Cursor from "@/components/Cursor";
 import EasterEgg from "@/components/EasterEgg";
+import EvidenceLab from "@/components/EvidenceLab";
 import Hud from "@/components/Hud";
 import Interrogation from "@/components/Interrogation";
+import LiveWire from "@/components/LiveWire";
 import MotionRoot from "@/components/MotionRoot";
 import Nav from "@/components/Nav";
 import Preloader from "@/components/Preloader";
@@ -257,6 +259,7 @@ export default function Home() {
               </div>
             </div>
           </div>
+          <EvidenceLab />
           <div className="wrap job-next">
             <article className="case case-wide">
               <span className="pin" aria-hidden="true" />
@@ -391,6 +394,7 @@ export default function Home() {
                 <span className="cond">github.com/abhaysachan007 ↗</span>
               </a>
             </div>
+            <LiveWire />
           </div>
         </section>
 

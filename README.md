@@ -1,36 +1,43 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Sachan & Co. — Abhay Sachan, AI / ML Engineer
 
-## Getting Started
+A crime-drama portfolio. Every project is a case file; the CV plays out as eight chapters over one WebGL scene.
 
-First, run the development server:
+- **The film** (`/`): cold open, eight scroll-pinned chapters, a red-string evidence board, newspaper headlines, an interrogation room.
+- **The brief** (`/brief`): a one-page CV for recruiters. Saves as a PDF.
+- **Case files** (`/case/[id]`): one shareable page per project, each with its own share image.
+
+## Stack
+
+Next.js 16 (App Router) · React 19 · Three.js · GSAP (ScrollTrigger, SplitText, ScrambleText, DrawSVG) · Lenis · WebAudio · Biome
+
+## Run
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npm install
+npm run dev      # http://localhost:3000
+npm run build
+npm run lint
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## Where things live
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+| What | File |
+|---|---|
+| All content (single source of truth) | `lib/data.ts` |
+| Design system and storyboard | `docs/DESIGN.md` |
+| Scroll motion | `components/MotionRoot.tsx` |
+| WebGL scene | `lib/scene.ts`, `components/SceneCanvas.tsx` |
+| Interrogation room | `components/Interrogation.tsx`, `lib/interrogate.ts` |
+| Launch drafts | `docs/LAUNCH.md` |
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Accessibility and performance
 
-## Learn More
+- `prefers-reduced-motion` and the in-page Motion switch remove WebGL, pins and scrubs.
+- Lite mode skips WebGL on Save-Data, low-memory or dual-core devices.
+- Dialogs are native `<dialog>`, keyboard operable, and return focus.
 
-To learn more about Next.js, take a look at the following resources:
+## Environment
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+| Variable | Purpose |
+|---|---|
+| `SITE_URL` | Canonical domain for share images and the sitemap (Vercel sets a fallback) |

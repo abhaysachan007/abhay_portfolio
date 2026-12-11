@@ -1,0 +1,1521 @@
+"use client";
+
+import Lenis from "lenis";
+import {
+  GLYPHS,
+  gsap,
+  motionAllowed,
+  ScrollTrigger,
+  SplitText,
+  useGSAP,
+} from "@/lib/gsap";
+import { sceneState } from "@/lib/sceneState";
+
+declare global {
+  interface Window {
+    __lenis?: Lenis;
+    __preloaded?: boolean;
+  }
+}
+
+type Cleanup = () => void;
+type Root = Element | Document;
+
+let heroPlayed = false;
+
+// must match the globals.css gates for sticky/pinned lengths (both also require html.fx)
+const TALL = {
+  on: "(min-width: 1024px), (min-height: 740px)",
+  off: "(max-width: 1023px) and (max-height: 739px)",
+};
+const WIDE = { on: "(min-width: 1024px)", off: "(max-width: 1023px)" };
+
+const all = <T extends Element = HTMLElement>(
+  s: string,
+  root: Root = document,
+) => Array.from(root.querySelectorAll<T>(s));
+const one = <T extends Element = HTMLElement>(
+  s: string,
+  root: Root = document,
+) => root.querySelector<T>(s);
+const clamp01 = gsap.utils.clamp(0, 1);
+const glyph = () => GLYPHS[(Math.random() * GLYPHS.length) | 0];
+const num = (v: string | number) => Number(v) || 0;
+
+// computed from scroll, not st.progress, so long jumps can never leave a stale value
+const scrollProgress = (st: { start: number; end: number }) =>
+  clamp01((window.scrollY - st.start) / Math.max(1, st.end - st.start));
+
+// layout position, ignoring transforms (scrubbed cards are mid-flight when we measure)
+function offsetOf(el: HTMLElement) {
+  let x = 0;
+  let y = 0;
+  let n: HTMLElement | null = el;
+  while (n) {
+    x += n.offsetLeft;
+    y += n.offsetTop;
+    n = n.offsetParent as HTMLElement | null;
+  }
+  return { x, y };
+}
+
+const baseRotation = (el: Element) => num(gsap.getProperty(el, "rotation"));
+
+// scrambles text nodes in place, so child elements (rules, labels) and React's nodes survive
+function scrambler(el: Element) {
+  const nodes: Text[] = [];
+  const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+  while (walker.nextNode()) {
+    const n = walker.currentNode as Text;
+    if (n.data.trim()) nodes.push(n);
+  }
+  const finals = nodes.map((n) => n.data);
+  let tween: gsap.core.Tween | null = null;
+  const restore = () => {
+    nodes.forEach((n, i) => {
+      n.data = finals[i];
+    });
+  };
+  const play = (duration = 0.8, delay = 0) => {
+    if (tween?.isActive()) return;
+    const o = { p: 0 };
+    tween = gsap.to(o, {
+      p: 1,
+      duration,
+      delay,
+      ease: "none",
+      onUpdate: () => {
+        nodes.forEach((n, i) => {
+          const f = finals[i];
+          const k = Math.floor(o.p * f.length);
+          n.data = f.slice(0, k) + f.slice(k).replace(/\S/g, glyph);
+        });
+      },
+      onComplete: restore,
+    });
+  };
+  return {
+    play,
+    stop: () => {
+      tween?.kill();
+      restore();
+    },
+  };
+}
+
+const fmt = (n: number, dec: number) =>
+  n.toLocaleString("en-US", {
+    minimumFractionDigits: dec,
+    maximumFractionDigits: dec,
+  });
+
+function counterTween(el: HTMLElement, vars: gsap.TweenVars = {}) {
+  const end = Number(el.dataset.count);
+  const dec = Number(el.dataset.decimals ?? 0);
+  const obj = { v: 0 };
+  el.textContent = fmt(0, dec);
+  return gsap.to(obj, {
+    v: end,
+    ...vars,
+    onUpdate: () => {
+      el.textContent = fmt(obj.v, dec);
+    },
+  });
+}
+
+// rap-sheet rail: a vertical line at --tl-x from the first dot centre to the last
+function timelineLine(box: HTMLElement) {
+  const svg = one<SVGSVGElement>(".tl-line", box);
+  const path = one<SVGPathElement>(".tl-line-path", box);
+  const dots = all(".tl-dot", box);
+  const ys: number[] = [];
+  const build = () => {
+    if (!svg || !path || !dots.length) return;
+    const b = offsetOf(box);
+    ys.length = 0;
+    for (const d of dots) ys.push(offsetOf(d).y - b.y + d.offsetHeight / 2);
+    const css = Number.parseFloat(
+      getComputedStyle(box).getPropertyValue("--tl-x"),
+    );
+    const x = Number.isFinite(css)
+      ? css
+      : offsetOf(dots[0]).x - b.x + dots[0].offsetWidth / 2;
+    const w = box.offsetWidth;
+    const h = box.offsetHeight;
+    svg.setAttribute("viewBox", `0 0 ${w} ${h}`);
+    svg.setAttribute("width", `${w}`);
+    svg.setAttribute("height", `${h}`);
+    path.setAttribute("d", `M ${x} ${ys[0]} L ${x} ${ys[ys.length - 1]}`);
+  };
+  const unbuild = () => {
+    if (svg)
+      for (const a of ["viewBox", "width", "height"]) svg.removeAttribute(a);
+    path?.removeAttribute("d");
+  };
+  // how far down the line (0–1) each dot sits
+  const at = (i: number) => {
+    const span = (ys[ys.length - 1] ?? 0) - (ys[0] ?? 0);
+    return span > 0 ? (ys[i] - ys[0]) / span : 0;
+  };
+  return { build, unbuild, at, path };
+}
+
+function heroTargets() {
+  return {
+    name: one(".hero-name"),
+    words: all(".hero-word"),
+    caption: all("[data-hero-caption]"),
+    // the strip's own opacity belongs to the scroll scrub; the intro animates its items
+    fades: all("[data-hero-fade]").filter(
+      (el) => !el.classList.contains("record-strip"),
+    ),
+    stats: all(".record-strip .rs-item"),
+    rows: all(".lineup-row"),
+  };
+}
+
+// freeze-frame slam. Runs from the preloader's callback, inside its scoped gsap
+// context, so every target is an element, never a selector string.
+function heroIntro() {
+  const { name, words, caption, fades, stats, rows: lineup } = heroTargets();
+  if (heroPlayed || !name) return;
+  heroPlayed = true;
+  const rows = all(".caption-card .caption-name, .caption-card .caption-row");
+  const split = rows.length
+    ? SplitText.create(rows, { type: "words,chars" })
+    : null;
+  const flash = document.createElement("div");
+  flash.setAttribute("aria-hidden", "true");
+  Object.assign(flash.style, {
+    position: "fixed",
+    inset: "0",
+    zIndex: "140",
+    pointerEvents: "none",
+    background: "#E8E1D3",
+    opacity: "0",
+  });
+  document.body.appendChild(flash);
+
+  const tl = gsap.timeline({
+    defaults: { ease: "expo.out" },
+    onComplete: () => flash.remove(),
+  });
+  if (lineup.length)
+    tl.fromTo(
+      lineup,
+      { scaleX: 0, transformOrigin: "0% 50%" },
+      { scaleX: 1, duration: 1.1, stagger: 0.1, ease: "power3.inOut" },
+      0,
+    );
+  words.forEach((w, i) => {
+    const at = i * 0.3;
+    tl.fromTo(
+      w,
+      { scale: 1.6, filter: "blur(14px)", autoAlpha: 0 },
+      {
+        scale: 1,
+        filter: "blur(0px)",
+        autoAlpha: 1,
+        duration: 0.5,
+        clearProps: "filter",
+      },
+      at,
+    )
+      // an exposure pop, not a white-out
+      .fromTo(
+        flash,
+        { opacity: 0.3 },
+        { opacity: 0, duration: 0.1, ease: "power2.out" },
+        at + 0.12,
+      )
+      .to(
+        name,
+        {
+          keyframes: { x: [0, -14, 11, -7, 4, 0], y: [0, 8, -6, 4, -2, 0] },
+          duration: 0.25,
+          ease: "none",
+        },
+        at + 0.12,
+      );
+  });
+  // intro owns the caption's clip/rotation/scale; the scroll scrub owns its y/opacity
+  tl.fromTo(
+    caption,
+    { clipPath: "inset(0% 100% 0% 0%)", rotation: -11, scale: 1.3 },
+    {
+      clipPath: "inset(0% 0% 0% 0%)",
+      rotation: 0,
+      scale: 1,
+      duration: 0.32,
+      ease: "power4.out",
+    },
+    ">-0.1",
+  );
+  if (split)
+    tl.fromTo(
+      split.chars,
+      { autoAlpha: 0 },
+      {
+        autoAlpha: 1,
+        duration: 0.01,
+        stagger: { amount: 0.9 },
+        ease: "none",
+      },
+      ">-0.05",
+    );
+  tl.fromTo(
+    fades,
+    { y: 24, autoAlpha: 0 },
+    { y: 0, autoAlpha: 1, duration: 0.7, stagger: 0.08 },
+    "<0.15",
+  );
+  if (stats.length) {
+    tl.addLabel("stats", "<0.2").fromTo(
+      stats,
+      { y: 28, autoAlpha: 0 },
+      { y: 0, autoAlpha: 1, duration: 0.7, stagger: 0.09 },
+      "stats",
+    );
+    stats.forEach((item, i) => {
+      for (const c of all("[data-count]", item))
+        tl.add(
+          counterTween(c, { duration: 1.6, ease: "expo.out" }),
+          `stats+=${0.1 + i * 0.09}`,
+        );
+    });
+  }
+}
+
+export default function MotionRoot() {
+  useGSAP(() => {
+    const onAnchor = (e: MouseEvent) => {
+      const a = (e.target as HTMLElement).closest<HTMLAnchorElement>(
+        'a[href^="#"]',
+      );
+      if (!a) return;
+      const id = a.getAttribute("href");
+      if (!id || id === "#") return;
+      const el = document.querySelector<HTMLElement>(id);
+      if (!el) return;
+      e.preventDefault();
+      if (window.__lenis)
+        window.__lenis.scrollTo(el, { duration: 1.4, force: true });
+      else el.scrollIntoView();
+      el.setAttribute("tabindex", "-1");
+      el.focus({ preventScroll: true });
+    };
+    document.addEventListener("click", onAnchor);
+
+    if (!motionAllowed()) {
+      // the rail is sized by JS only, so it still needs building with motion off
+      const box = one(".timeline");
+      const line = box ? timelineLine(box) : null;
+      const ro = new ResizeObserver(() => line?.build());
+      if (box) ro.observe(box);
+      return () => {
+        document.removeEventListener("click", onAnchor);
+        ro.disconnect();
+        line?.unbuild();
+      };
+    }
+
+    const fx = document.documentElement.classList.contains("fx");
+    const cleanups: Cleanup[] = [];
+    const mm = gsap.matchMedia();
+
+    // ---------- lenis ----------
+    const lenis = new Lenis({ autoRaf: false, lerp: 0.1 });
+    window.__lenis = lenis;
+    lenis.on("scroll", ScrollTrigger.update);
+    const raf = (t: number) => lenis.raf(t * 1000);
+    gsap.ticker.add(raf);
+    gsap.ticker.lagSmoothing(0);
+    const gated = !window.__preloaded && !!document.querySelector(".preloader");
+    if (gated) lenis.stop();
+
+    // the bars open before preloader:done, so hide the slam targets now or the hero flashes in its final state
+    if (gated && !heroPlayed) {
+      const { words, caption, fades, stats, rows } = heroTargets();
+      gsap.set(words, { autoAlpha: 0 });
+      gsap.set(caption, { clipPath: "inset(0% 100% 0% 0%)" });
+      gsap.set([...fades, ...stats], { autoAlpha: 0 });
+      gsap.set(rows, { scaleX: 0, transformOrigin: "0% 50%" });
+    }
+    const startHero = () => {
+      lenis.start();
+      heroIntro();
+    };
+    if (window.__preloaded) startHero();
+    else window.addEventListener("preloader:done", startHero, { once: true });
+
+    // ---------- global chrome ----------
+    gsap.fromTo(
+      ".progress-bar",
+      { scaleY: 0, transformOrigin: "50% 0%" },
+      {
+        scaleY: 1,
+        ease: "none",
+        scrollTrigger: { start: 0, end: "max", scrub: 0.3 },
+      },
+    );
+
+    const nav = one(".nav");
+    if (nav) {
+      let hidden = false;
+      const setHidden = (h: boolean) => {
+        if (h === hidden) return;
+        hidden = h;
+        gsap.to(nav, {
+          yPercent: h ? -110 : 0,
+          duration: h ? 0.35 : 0.6,
+          ease: h ? "power3.in" : "expo.out",
+          overwrite: true,
+        });
+      };
+      ScrollTrigger.create({
+        start: 0,
+        end: "max",
+        onUpdate: (self) =>
+          setHidden(
+            self.direction === 1 && self.scroll() > window.innerHeight * 1.2,
+          ),
+      });
+      const onFocus = () => setHidden(false);
+      nav.addEventListener("focusin", onFocus);
+      cleanups.push(() => nav.removeEventListener("focusin", onFocus));
+    }
+    for (const link of all("[data-scramble]")) {
+      const s = scrambler(link);
+      const onEnter = () => s.play(0.6);
+      link.addEventListener("mouseenter", onEnter);
+      cleanups.push(() => {
+        link.removeEventListener("mouseenter", onEnter);
+        s.stop();
+      });
+    }
+
+    if (window.matchMedia("(pointer: fine)").matches) {
+      // magnetic buttons: pull toward the pointer, spring home on leave
+      for (const el of all(".btn, .social, .case-open")) {
+        const qx = gsap.quickTo(el, "x", { duration: 0.4, ease: "power3.out" });
+        const qy = gsap.quickTo(el, "y", { duration: 0.4, ease: "power3.out" });
+        let spring: gsap.core.Tween | null = null;
+        const pull = (d: number) => gsap.utils.clamp(-10, 10, d * 0.25);
+        const onMove = (e: PointerEvent) => {
+          spring?.kill();
+          spring = null;
+          const r = el.getBoundingClientRect();
+          // measure from the untransformed centre, or the pull feeds back on itself
+          const cx = r.left + r.width / 2 - num(gsap.getProperty(el, "x"));
+          const cy = r.top + r.height / 2 - num(gsap.getProperty(el, "y"));
+          qx(pull(e.clientX - cx));
+          qy(pull(e.clientY - cy));
+        };
+        // overwriting a quickTo mid-flight breaks it, so pause it and let the spring run alone
+        const onLeave = () => {
+          qx.tween.pause();
+          qy.tween.pause();
+          spring = gsap.to(el, {
+            x: 0,
+            y: 0,
+            duration: 0.9,
+            ease: "elastic.out(1,0.4)",
+          });
+        };
+        el.addEventListener("pointermove", onMove);
+        el.addEventListener("pointerleave", onLeave);
+        cleanups.push(() => {
+          el.removeEventListener("pointermove", onMove);
+          el.removeEventListener("pointerleave", onLeave);
+          spring?.kill();
+        });
+      }
+
+      // line-up chart drifts against the pointer, a layer behind the name
+      const lineup = one(".lineup");
+      if (lineup) {
+        const lx = gsap.quickTo(lineup, "x", {
+          duration: 0.9,
+          ease: "power3.out",
+        });
+        const ly = gsap.quickTo(lineup, "y", {
+          duration: 0.9,
+          ease: "power3.out",
+        });
+        const onMove = (e: PointerEvent) => {
+          if (window.scrollY > window.innerHeight * 2) return;
+          lx((e.clientX / window.innerWidth - 0.5) * 24);
+          ly((e.clientY / window.innerHeight - 0.5) * 16);
+        };
+        window.addEventListener("pointermove", onMove);
+        cleanups.push(() => window.removeEventListener("pointermove", onMove));
+      }
+    }
+
+    // light-leak cut: one-shot, going down only, at most once per 1.2s
+    const leak = one(".leak");
+    const leakTl = leak
+      ? gsap
+          .timeline({ paused: true })
+          .fromTo(
+            leak,
+            { xPercent: -18 },
+            { xPercent: 18, duration: 0.9, ease: "power1.inOut" },
+            0,
+          )
+          .fromTo(
+            leak,
+            { opacity: 0 },
+            { opacity: 0.55, duration: 0.3, ease: "power2.out" },
+            0,
+          )
+          .to(leak, { opacity: 0, duration: 0.6, ease: "power2.in" }, 0.3)
+      : null;
+    let leakAt = Number.NEGATIVE_INFINITY;
+    let refreshing = false;
+    const onRefreshInit = () => {
+      refreshing = true;
+    };
+    const onRefreshed = () => {
+      refreshing = false;
+    };
+    ScrollTrigger.addEventListener("refreshInit", onRefreshInit);
+    ScrollTrigger.addEventListener("refresh", onRefreshed);
+    cleanups.push(() => {
+      ScrollTrigger.removeEventListener("refreshInit", onRefreshInit);
+      ScrollTrigger.removeEventListener("refresh", onRefreshed);
+    });
+    const playLeak = (self: ScrollTrigger) => {
+      // refreshes and restored scroll positions fire onEnter for every card already passed
+      if (!leakTl || !window.__preloaded || refreshing) return;
+      if (self.direction !== 1) return;
+      const now = performance.now();
+      if (now - leakAt < 1200) return;
+      leakAt = now;
+      leakTl.restart();
+    };
+
+    // the swarm's shape is read from these, in DOM order
+    sceneState.segments.length = 0;
+    const pushSegment = (from: number, to: number, progress: () => number) =>
+      sceneState.segments.push({ progress, from, to });
+    const segment = (
+      trigger: string,
+      from: number,
+      to: number,
+      start: string,
+      end: string,
+    ) => {
+      const st = ScrollTrigger.create({ trigger, start, end });
+      pushSegment(from, to, () => scrollProgress(st));
+    };
+
+    const chapterCard = (card: HTMLElement) => {
+      const rule = one(".chapter-rule", card);
+      const numEl = one(".chapter-num", card);
+      const title = one(".chapter-title", card);
+      const sub = one(".chapter-sub", card);
+      ScrollTrigger.create({
+        trigger: card,
+        start: "top 75%",
+        onEnter: playLeak,
+      });
+      const tl = gsap.timeline({
+        defaults: { ease: "none" },
+        scrollTrigger: {
+          trigger: card,
+          start: "top 90%",
+          end: "top 50%",
+          scrub: 0.5,
+        },
+      });
+      if (rule)
+        tl.fromTo(
+          rule,
+          { scaleX: 0, transformOrigin: "0% 50%" },
+          { scaleX: 1, duration: 0.4 },
+          0,
+        );
+      if (title) {
+        const split = SplitText.create(title, {
+          type: "words,chars",
+          mask: "chars",
+        });
+        tl.fromTo(
+          split.chars,
+          { yPercent: 115, rotation: 8 },
+          {
+            yPercent: 0,
+            rotation: 0,
+            duration: 0.5,
+            stagger: 0.025,
+            ease: "power3.out",
+          },
+          0.1,
+        );
+      }
+      if (sub)
+        tl.fromTo(
+          sub,
+          { y: 24, autoAlpha: 0 },
+          { y: 0, autoAlpha: 1, duration: 0.3 },
+          0.45,
+        );
+      if (numEl) {
+        const s = scrambler(numEl);
+        ScrollTrigger.create({
+          trigger: card,
+          start: "top 90%",
+          once: true,
+          onEnter: () => s.play(0.9),
+        });
+        cleanups.push(s.stop);
+      }
+    };
+    const cardsIn = (root: Element | null) => {
+      if (!root) return;
+      for (const c of all("[data-chapter]", root)) chapterCard(c);
+    };
+
+    // ---------- hero ----------
+    if (fx) segment(".hero-wrap", 0, 1, "top top", "+=150%");
+    mm.add(TALL, (ctx) => {
+      if (!fx || !ctx.conditions?.on) {
+        gsap.to(".hero-name", {
+          yPercent: -18,
+          ease: "none",
+          scrollTrigger: {
+            trigger: ".hero-wrap",
+            start: "top top",
+            end: "bottom top",
+            scrub: true,
+          },
+        });
+        // slower than the name: the chart reads as further back
+        gsap.to(".lineup", {
+          yPercent: -10,
+          ease: "none",
+          scrollTrigger: {
+            trigger: ".hero-wrap",
+            start: "top top",
+            end: "bottom top",
+            scrub: true,
+          },
+        });
+        return;
+      }
+      const bars = all(".lb-top, .lb-bot");
+      gsap.set(".lb-top", { transformOrigin: "50% 0%" });
+      gsap.set(".lb-bot", { transformOrigin: "50% 100%" });
+      // one timeline owns the bars: close to 2.39:1, hold, open as .rule reaches the top at the end
+      gsap
+        .timeline({
+          defaults: { ease: "none" },
+          scrollTrigger: {
+            trigger: ".hero-wrap",
+            start: "top top",
+            end: "+=150%",
+            scrub: 0.6,
+          },
+        })
+        .fromTo(
+          bars,
+          { scaleY: 0 },
+          { scaleY: 1, duration: 0.35, ease: "power2.inOut" },
+          0,
+        )
+        .fromTo(
+          bars,
+          { scaleY: 1 },
+          {
+            scaleY: 0,
+            duration: 0.2,
+            ease: "power2.inOut",
+            immediateRender: false,
+          },
+          0.8,
+        )
+        .fromTo(".hero-name", { scale: 1 }, { scale: 1.25, duration: 1 }, 0)
+        .to(".hero-word", { letterSpacing: "0.06em", duration: 1 }, 0)
+        .fromTo(
+          ".scroll-cue",
+          { opacity: 1 },
+          { opacity: 0, duration: 0.1, immediateRender: false },
+          0,
+        )
+        .fromTo(
+          ".hero-foot",
+          { y: 0, opacity: 1 },
+          { y: 80, opacity: 0, duration: 0.3, immediateRender: false },
+          0.05,
+        )
+        .fromTo(
+          ".record-strip",
+          { y: 0, opacity: 1 },
+          { y: 60, opacity: 0, duration: 0.3, immediateRender: false },
+          0.05,
+        )
+        .fromTo(
+          "[data-hero-caption]",
+          { y: 0, opacity: 1 },
+          { y: -90, opacity: 0, duration: 0.3, immediateRender: false },
+          0.12,
+        )
+        // rack focus: the name falls out of focus while the caption stays sharp
+        .fromTo(
+          ".hero-name",
+          { filter: "blur(0px)" },
+          {
+            filter: "blur(6px)",
+            duration: 0.6,
+            ease: "power1.in",
+            immediateRender: false,
+          },
+          0.1,
+        )
+        .fromTo(
+          ".lineup",
+          { yPercent: 0, scale: 1 },
+          { yPercent: -6, scale: 1.06, duration: 1 },
+          0,
+        );
+    });
+
+    // ---------- chapter I: the man ----------
+    cardsIn(one(".rule"));
+    const summary = one(".man-summary");
+    if (summary)
+      // lines change with width and font load; autoSplit re-splits and re-runs onSplit
+      SplitText.create(summary, {
+        type: "lines",
+        mask: "lines",
+        autoSplit: true,
+        onSplit: (self) =>
+          gsap.fromTo(
+            self.lines,
+            { yPercent: 105 },
+            {
+              yPercent: 0,
+              ease: "power3.out",
+              stagger: 0.12,
+              scrollTrigger: {
+                trigger: summary,
+                start: "top 88%",
+                end: "bottom 55%",
+                scrub: 0.5,
+              },
+            },
+          ),
+      });
+    const goal = one(".man-goal");
+    if (goal) {
+      const text = goal.textContent ?? "";
+      let typing: gsap.core.Tween | null = null;
+      ScrollTrigger.create({
+        trigger: goal,
+        start: "top 85%",
+        once: true,
+        onEnter: () => {
+          goal.textContent = "";
+          typing = gsap.to(goal, {
+            duration: Math.min(2.6, 0.4 + text.length * 0.018),
+            ease: "none",
+            scrambleText: {
+              text,
+              chars: "lowerCase",
+              speed: 0.8,
+              tweenLength: true,
+            },
+          });
+        },
+      });
+      cleanups.push(() => {
+        typing?.kill();
+        goal.textContent = text;
+      });
+    }
+    const mwords = all(".mword");
+    if (mwords.length)
+      gsap
+        .timeline({
+          defaults: { ease: "none" },
+          scrollTrigger: {
+            trigger: ".manifesto",
+            start: "top 80%",
+            end: "bottom 45%",
+            scrub: 0.5,
+          },
+        })
+        // a lamp passes: each word lights brass, then settles to bone
+        .fromTo(
+          mwords,
+          { opacity: 0.12, color: "#9A9184" },
+          { opacity: 1, color: "#B59A5B", duration: 0.3, stagger: 0.06 },
+          0,
+        )
+        .fromTo(
+          mwords,
+          { color: "#B59A5B" },
+          {
+            color: "#E8E1D3",
+            duration: 0.3,
+            stagger: 0.06,
+            immediateRender: false,
+          },
+          0.3,
+        );
+    gsap.fromTo(
+      ".house-rule",
+      { yPercent: 30, rotateX: -25, autoAlpha: 0, transformPerspective: 800 },
+      {
+        yPercent: 0,
+        rotateX: 0,
+        autoAlpha: 1,
+        ease: "none",
+        stagger: 0.2,
+        scrollTrigger: {
+          trigger: ".house-rules",
+          start: "top 95%",
+          end: "top 45%",
+          scrub: 0.5,
+        },
+      },
+    );
+
+    // ---------- chapter II: the big job ----------
+    const job = one(".job-wrap");
+    cardsIn(job);
+    const jobPin = one(".job-pin");
+    const counters = all("[data-count]", job ?? document);
+    if (fx && jobPin) segment(".job-pin", 1, 2, "top bottom", "top top");
+    mm.add(WIDE, (ctx) => {
+      if (fx && jobPin && ctx.conditions?.on) {
+        const cover = one(".dossier-cover", jobPin);
+        const page = one(".dossier-page", jobPin);
+        const lines = all(".redact-line", jobPin);
+        const stamp = one(".stamp-verified", jobPin);
+        const rows = all(".ledger-row", jobPin);
+        const tl = gsap.timeline({
+          defaults: { ease: "none" },
+          scrollTrigger: {
+            trigger: jobPin,
+            start: "top top",
+            end: "bottom bottom",
+            scrub: 0.6,
+          },
+        });
+        if (cover)
+          tl.fromTo(
+            cover,
+            {
+              rotateY: 0,
+              transformPerspective: 1600,
+              transformOrigin: "0% 50%",
+            },
+            { rotateY: -165, duration: 1, ease: "power2.inOut" },
+            0,
+          );
+        if (page)
+          tl.fromTo(
+            page,
+            { x: -40, y: 30, rotation: -3, scale: 0.96 },
+            {
+              x: 0,
+              y: 0,
+              rotation: 0,
+              scale: 1,
+              duration: 0.9,
+              ease: "power3.out",
+            },
+            0.25,
+          );
+        lines.forEach((l, i) => {
+          tl.fromTo(
+            l,
+            { "--redact": 1 },
+            { "--redact": 0, duration: 0.4, ease: "power2.inOut" },
+            1 + i * 0.3,
+          );
+        });
+        let t = 1.2 + lines.length * 0.3;
+        if (stamp) {
+          tl.fromTo(
+            stamp,
+            { scale: 3, rotation: -22, autoAlpha: 0 },
+            {
+              scale: 1,
+              rotation: 0,
+              autoAlpha: 1,
+              duration: 0.22,
+              ease: "power4.in",
+            },
+            t,
+          );
+          if (page)
+            tl.to(
+              page,
+              {
+                keyframes: { x: [0, -7, 5, -3, 0], y: [0, 4, -3, 1, 0] },
+                duration: 0.2,
+              },
+              t + 0.22,
+            );
+          t += 0.5;
+        }
+        tl.fromTo(
+          rows,
+          { x: 60, autoAlpha: 0 },
+          {
+            x: 0,
+            autoAlpha: 1,
+            stagger: 0.15,
+            duration: 0.35,
+            ease: "power2.out",
+          },
+          t,
+        );
+        for (const c of counters)
+          tl.add(counterTween(c, { duration: 1, ease: "power1.out" }), t + 0.1);
+        tl.to({}, { duration: 0.4 });
+      } else {
+        gsap.fromTo(
+          all(".dossier > *"),
+          { y: 50, autoAlpha: 0 },
+          {
+            y: 0,
+            autoAlpha: 1,
+            duration: 0.9,
+            stagger: 0.12,
+            ease: "expo.out",
+            scrollTrigger: {
+              trigger: ".dossier",
+              start: "top 85%",
+              once: true,
+            },
+          },
+        );
+        for (const c of counters)
+          counterTween(c, {
+            duration: 1.8,
+            ease: "expo.out",
+            scrollTrigger: { trigger: c, start: "top 90%", once: true },
+          });
+      }
+    });
+    for (const wide of all(".job-next .case-wide")) {
+      const base = baseRotation(wide);
+      gsap.fromTo(
+        wide,
+        { x: -140, rotation: base - 8, autoAlpha: 0 },
+        {
+          x: 0,
+          rotation: base,
+          autoAlpha: 1,
+          ease: "power2.out",
+          scrollTrigger: {
+            trigger: wide,
+            start: "top 95%",
+            end: "top 55%",
+            scrub: 0.6,
+          },
+        },
+      );
+    }
+
+    // ---------- chapter III: operations ----------
+    const opsWrap = one(".ops-wrap");
+    cardsIn(opsWrap);
+    const board = one(".board");
+    const track = one(".board-track");
+    const svg = one<SVGSVGElement>(".board-string");
+    const path = one<SVGPathElement>(".board-string-path");
+    let opsPin: ScrollTrigger | null = null;
+    if (opsWrap && board && track && svg && path) {
+      const cases = all("[data-case]", track);
+      let pts: number[][] = [];
+
+      // red string through each pin, sagging between them like it's hanging
+      const build = (horizontal: boolean) => {
+        const b = offsetOf(board);
+        pts = cases.map((c) => {
+          const p = one(".pin", c) ?? c;
+          const o = offsetOf(p);
+          return [
+            o.x - b.x + p.offsetWidth / 2,
+            o.y - b.y + p.offsetHeight / 2,
+          ];
+        });
+        if (!pts.length) return;
+        let d = `M ${pts[0][0]} ${pts[0][1]}`;
+        for (let i = 1; i < pts.length; i++) {
+          const [px, py] = pts[i - 1];
+          const [x, y] = pts[i];
+          if (horizontal) {
+            const sag = Math.min(160, Math.abs(x - px) * 0.22);
+            d += ` Q ${(px + x) / 2} ${Math.max(py, y) + sag} ${x} ${y}`;
+          } else {
+            const bow =
+              Math.min(120, Math.abs(y - py) * 0.25) * (i % 2 ? 1 : -1);
+            d += ` Q ${(px + x) / 2 + bow} ${(py + y) / 2} ${x} ${y}`;
+          }
+        }
+        const w = Math.max(
+          board.offsetWidth,
+          horizontal ? track.offsetLeft + track.scrollWidth : 0,
+        );
+        const h = board.offsetHeight + 200;
+        svg.setAttribute("viewBox", `0 0 ${w} ${h}`);
+        svg.setAttribute("width", `${w}`);
+        svg.setAttribute("height", `${h}`);
+        path.setAttribute("d", d);
+      };
+      const unbuild = () => {
+        for (const a of ["viewBox", "width", "height"]) svg.removeAttribute(a);
+        path.removeAttribute("d");
+      };
+
+      mm.add(WIDE, (ctx) => {
+        const horizontal = fx && !!ctx.conditions?.on;
+        const rebuild = () => build(horizontal);
+        rebuild();
+        ScrollTrigger.addEventListener("refreshInit", rebuild);
+
+        if (horizontal) {
+          opsWrap.classList.add("is-pinned");
+          const dist = () => Math.max(0, track.scrollWidth - board.clientWidth);
+          // string reaches whichever pin is 70% across the screen right now
+          const reach = (p: number) => {
+            if (pts.length < 2) return 0;
+            const x0 = pts[0][0];
+            const span = pts[pts.length - 1][0] - x0;
+            return (
+              clamp01(
+                (p * dist() + board.clientWidth * 0.7 - x0) / Math.max(1, span),
+              ) * 100
+            );
+          };
+          const draw = { p: 0 };
+          const tl = gsap.timeline({
+            defaults: { ease: "none" },
+            scrollTrigger: {
+              trigger: opsWrap,
+              pin: true,
+              start: "top top",
+              end: () => `+=${dist()}`,
+              scrub: 1,
+              invalidateOnRefresh: true,
+              // pins must measure before everything below them, even after a breakpoint re-add
+              refreshPriority: 1,
+            },
+          });
+          tl.to([track, svg], { x: () => -dist(), duration: 1 }, 0).fromTo(
+            draw,
+            { p: 0 },
+            {
+              p: 1,
+              duration: 1,
+              onUpdate: () => {
+                gsap.set(path, { drawSVG: `0% ${reach(draw.p)}%` });
+              },
+            },
+            0,
+          );
+          opsPin = tl.scrollTrigger ?? null;
+          cases.forEach((c, i) => {
+            const base = baseRotation(c);
+            gsap.fromTo(
+              c,
+              {
+                yPercent: -60,
+                rotation: base + (i % 2 ? 18 : -16),
+                autoAlpha: 0,
+              },
+              {
+                yPercent: 0,
+                rotation: base,
+                autoAlpha: 1,
+                ease: "back.out(1.6)",
+                scrollTrigger: {
+                  trigger: c,
+                  containerAnimation: tl,
+                  start: "left 100%",
+                  end: "left 70%",
+                  scrub: true,
+                },
+              },
+            );
+          });
+        } else {
+          gsap.fromTo(
+            path,
+            { drawSVG: "0% 0%" },
+            {
+              drawSVG: "0% 100%",
+              ease: "none",
+              scrollTrigger: {
+                trigger: board,
+                start: "top 70%",
+                end: "bottom 70%",
+                scrub: 0.5,
+                invalidateOnRefresh: true,
+              },
+            },
+          );
+          cases.forEach((c, i) => {
+            const base = baseRotation(c);
+            gsap.fromTo(
+              c,
+              { y: 90, rotation: base + (i % 2 ? 5 : -5), autoAlpha: 0 },
+              {
+                y: 0,
+                rotation: base,
+                autoAlpha: 1,
+                ease: "power3.out",
+                scrollTrigger: {
+                  trigger: c,
+                  start: "top 100%",
+                  end: "top 65%",
+                  scrub: 0.5,
+                },
+              },
+            );
+          });
+        }
+
+        return () => {
+          ScrollTrigger.removeEventListener("refreshInit", rebuild);
+          opsWrap.classList.remove("is-pinned");
+          opsPin = null;
+          unbuild();
+        };
+      });
+    }
+    if (fx && opsWrap) {
+      const fallback = ScrollTrigger.create({
+        trigger: opsWrap,
+        start: "top top",
+        end: "bottom bottom",
+      });
+      pushSegment(2, 4, () => scrollProgress(opsPin ?? fallback));
+    }
+
+    // ---------- chapter IV: the headlines ----------
+    const headlines = one(".headlines-wrap");
+    cardsIn(headlines);
+    const papers = all(".paper");
+    if (fx && headlines)
+      segment(".headlines-wrap", 4, 5, "top top", "bottom bottom");
+    mm.add(TALL, (ctx) => {
+      if (fx && headlines && papers.length && ctx.conditions?.on) {
+        gsap.set(papers, { filter: "brightness(1)" });
+        const tl = gsap.timeline({
+          defaults: { ease: "power3.out" },
+          scrollTrigger: {
+            trigger: headlines,
+            start: "top top",
+            end: "bottom bottom",
+            scrub: 0.6,
+          },
+        });
+        papers.forEach((p, i) => {
+          const land = gsap.utils.random(-9, 9);
+          const spin = (i % 2 ? -1 : 1) * gsap.utils.random(620, 780);
+          tl.fromTo(
+            p,
+            {
+              scale: 0.05,
+              rotation: land + spin,
+              xPercent: gsap.utils.random(-40, 40),
+              yPercent: gsap.utils.random(-40, 40),
+              autoAlpha: 0,
+            },
+            {
+              scale: 1,
+              rotation: land,
+              xPercent: 0,
+              yPercent: 0,
+              autoAlpha: 1,
+              duration: 1,
+            },
+            i,
+          );
+          for (let j = 0; j < i; j++)
+            tl.to(
+              papers[j],
+              {
+                filter: `brightness(${Math.max(0.4, 1 - 0.15 * (i - j))})`,
+                duration: 0.6,
+                ease: "none",
+              },
+              i + 0.2,
+            );
+        });
+        tl.to({}, { duration: 0.6 });
+      } else {
+        papers.forEach((p, i) => {
+          gsap.fromTo(
+            p,
+            { y: 70, rotation: i % 2 ? 4 : -4, autoAlpha: 0 },
+            {
+              y: 0,
+              rotation: 0,
+              autoAlpha: 1,
+              ease: "power3.out",
+              scrollTrigger: {
+                trigger: p,
+                start: "top 100%",
+                end: "top 65%",
+                scrub: 0.5,
+              },
+            },
+          );
+        });
+      }
+    });
+
+    // ---------- bands: velocity marquee ----------
+    const tracks = all(".band-track");
+    const bands = tracks.map((tr, i) => {
+      const dir = i % 2 === 0 ? -1 : 1;
+      gsap.set(tr, { xPercent: dir === -1 ? 0 : -50 });
+      return gsap.to(tr, {
+        xPercent: dir === -1 ? -50 : 0,
+        duration: 28,
+        ease: "none",
+        repeat: -1,
+      });
+    });
+    const skew = tracks.length
+      ? gsap.quickSetter(tracks, "skewX", "deg")
+      : null;
+    const titles = fx ? all(".chapter-title") : [];
+    const titleSkew = titles.length
+      ? gsap.quickSetter(titles, "skewX", "deg")
+      : null;
+    let lastTitleSkew = 0;
+    let vTarget = 0;
+    lenis.on("scroll", ({ velocity }: { velocity: number }) => {
+      vTarget = gsap.utils.clamp(-40, 40, velocity);
+    });
+    // lenis goes quiet when scrolling stops, so ease the velocity back to rest here
+    const settle = () => {
+      vTarget *= 0.9;
+      const v = sceneState.velocity + (vTarget - sceneState.velocity) * 0.15;
+      sceneState.velocity = Math.abs(v) < 0.01 ? 0 : v;
+      for (const b of bands) b.timeScale(1 + Math.abs(sceneState.velocity) / 6);
+      skew?.(gsap.utils.clamp(-10, 10, -sceneState.velocity / 3));
+      if (titleSkew) {
+        const k =
+          Math.round(gsap.utils.clamp(-6, 6, -sceneState.velocity / 5) * 20) /
+          20;
+        if (k !== lastTitleSkew) {
+          lastTitleSkew = k;
+          titleSkew(k);
+        }
+      }
+    };
+    gsap.ticker.add(settle);
+
+    // ---------- chapter V: the arsenal ----------
+    const arsenal = one(".arsenal");
+    cardsIn(arsenal);
+    const deck = one(".deck");
+    const deckList = one(".deck-cards");
+    const pcards = all(".pcard");
+    if (deck && deckList && pcards.length) {
+      if (fx) {
+        const bases = pcards.map((c) => ({
+          x: num(gsap.getProperty(c, "x")),
+          y: num(gsap.getProperty(c, "y")),
+          rotation: baseRotation(c),
+        }));
+        const tilt = pcards.map(() => gsap.utils.random(-14, 14));
+        const pile = (i: number) => {
+          const c = pcards[i];
+          const l = offsetOf(deckList);
+          const o = offsetOf(c);
+          return {
+            x: l.x + deckList.offsetWidth / 2 - (o.x + c.offsetWidth / 2),
+            y: l.y + deckList.offsetHeight / 2 - (o.y + c.offsetHeight / 2),
+          };
+        };
+        gsap.fromTo(
+          pcards,
+          {
+            x: (i: number) => bases[i].x + pile(i).x,
+            y: (i: number) => bases[i].y + pile(i).y,
+            rotation: (i: number) => tilt[i],
+            rotateX: 35,
+            scale: 0.92,
+            transformPerspective: 1000,
+          },
+          {
+            x: (i: number) => bases[i].x,
+            y: (i: number) => bases[i].y,
+            rotation: (i: number) => bases[i].rotation,
+            rotateX: 0,
+            scale: 1,
+            ease: "power3.out",
+            stagger: 0.08,
+            scrollTrigger: {
+              trigger: deck,
+              start: "top 85%",
+              end: "center 60%",
+              scrub: 0.6,
+              invalidateOnRefresh: true,
+            },
+          },
+        );
+      } else {
+        gsap.fromTo(
+          pcards,
+          { y: 40, autoAlpha: 0 },
+          {
+            y: 0,
+            autoAlpha: 1,
+            duration: 0.8,
+            stagger: 0.06,
+            ease: "expo.out",
+            scrollTrigger: { trigger: deck, start: "top 85%", once: true },
+          },
+        );
+      }
+    }
+
+    // ---------- chapter VI: the fronts ----------
+    cardsIn(one(".fronts-wrap"));
+    const fronts = all(".front");
+    if (fronts.length)
+      gsap.fromTo(
+        fronts,
+        {
+          y: 90,
+          rotateY: -70,
+          rotation: (i: number) => (i % 2 ? 6 : -6),
+          autoAlpha: 0,
+          transformPerspective: 900,
+          transformOrigin: "0% 50%",
+        },
+        {
+          y: 0,
+          rotateY: 0,
+          // fronts have no CSS tilt; reading the live angle picks up the StrictMode first run's from-state
+          rotation: 0,
+          autoAlpha: 1,
+          stagger: 0.15,
+          ease: "power3.out",
+          scrollTrigger: {
+            trigger: ".fronts",
+            start: "top 90%",
+            end: "bottom 85%",
+            scrub: 0.6,
+          },
+        },
+      );
+
+    // ---------- chapter VII: the record ----------
+    cardsIn(one(".record-wrap"));
+    const timelineEl = one(".timeline");
+    // stamps start hidden, so only build them when the line exists to reveal them
+    if (timelineEl && one(".tl-line-path", timelineEl)) {
+      const line = timelineLine(timelineEl);
+      line.build();
+      ScrollTrigger.addEventListener("refreshInit", line.build);
+      cleanups.push(() => {
+        ScrollTrigger.removeEventListener("refreshInit", line.build);
+        line.unbuild();
+      });
+      const stamps = all(".tl-item", timelineEl).map((item) => {
+        const dot = one(".tl-dot", item);
+        const when = one(".tl-when", item);
+        const card = one(".tl-card", item);
+        const t = gsap.timeline({ paused: true });
+        if (dot)
+          t.fromTo(
+            dot,
+            { scale: 0 },
+            { scale: 1, duration: 0.5, ease: "back.out(2.6)" },
+            0,
+          );
+        if (when)
+          t.fromTo(when, { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.01 }, 0);
+        if (card)
+          t.fromTo(
+            card,
+            { x: 24, autoAlpha: 0 },
+            { x: 0, autoAlpha: 1, duration: 0.6, ease: "expo.out" },
+            0.08,
+          );
+        const s = when ? scrambler(when) : null;
+        if (s) cleanups.push(s.stop);
+        return { t, s, on: false, scrambled: false };
+      });
+      // an entry stamps in once the drawn line has reached its dot
+      const sync = (p: number) => {
+        stamps.forEach((st, i) => {
+          const on = p > 0 && p >= line.at(i) - 0.001;
+          if (on === st.on) return;
+          st.on = on;
+          if (!on) {
+            st.t.reverse();
+            return;
+          }
+          st.t.play();
+          if (!st.scrambled) {
+            st.scrambled = true;
+            st.s?.play(0.7);
+          }
+        });
+      };
+      let draw: gsap.core.Tween | null = null;
+      if (line.path) {
+        draw = gsap.fromTo(
+          line.path,
+          { drawSVG: "0% 0%" },
+          {
+            drawSVG: "0% 100%",
+            ease: "none",
+            // the scrubbed tween's progress, so stamps land with the visible line, not ahead of it
+            onUpdate: () => {
+              if (draw) sync(draw.progress());
+            },
+            scrollTrigger: {
+              trigger: timelineEl,
+              start: "top 75%",
+              end: "bottom 60%",
+              scrub: 0.5,
+              invalidateOnRefresh: true,
+              onRefresh: (self) => sync(scrollProgress(self)),
+            },
+          },
+        );
+      }
+    }
+
+    // ---------- finale: the offer ----------
+    const finale = one(".finale-wrap");
+    cardsIn(finale);
+    if (finale) {
+      if (fx) segment(".finale-wrap", 5, 8, "top bottom", "top top");
+      const flare = one(".flare", finale);
+      const line = one(".finale-line", finale);
+      const lineSplit = line
+        ? SplitText.create(line, { type: "words", mask: "words" })
+        : null;
+      const strike = (self: ScrollTrigger) => {
+        sceneState.flare = scrollProgress(self);
+      };
+      const tl = gsap.timeline({
+        defaults: { ease: "none" },
+        scrollTrigger: {
+          trigger: finale,
+          start: "top 85%",
+          end: fx ? "top top" : "top 30%",
+          scrub: 0.5,
+          onUpdate: strike,
+          onRefresh: strike,
+        },
+      });
+      // a match strike: catch, gutter, then the full flame
+      if (flare)
+        tl.fromTo(
+          flare,
+          { opacity: 0, scale: 0.3 },
+          { opacity: 0.9, scale: 0.7, duration: 0.15 },
+          0,
+        )
+          .to(flare, { opacity: 0.3, duration: 0.05 })
+          .to(flare, { opacity: 1, scale: 1, duration: 0.5 });
+      if (lineSplit)
+        tl.fromTo(
+          lineSplit.words,
+          { yPercent: 110 },
+          { yPercent: 0, stagger: 0.05, duration: 0.3, ease: "power3.out" },
+          0.35,
+        );
+      tl.fromTo(
+        all(".finale-email", finale),
+        { y: 30, autoAlpha: 0 },
+        { y: 0, autoAlpha: 1, duration: 0.25 },
+        0.55,
+      ).fromTo(
+        all(".social", finale),
+        { y: 40, autoAlpha: 0 },
+        { y: 0, autoAlpha: 1, stagger: 0.06, duration: 0.25 },
+        0.65,
+      );
+    }
+    for (const email of all(".finale-email")) {
+      const s = scrambler(email);
+      const onEnter = () => s.play(0.8);
+      email.addEventListener("mouseenter", onEnter);
+      cleanups.push(() => {
+        email.removeEventListener("mouseenter", onEnter);
+        s.stop();
+      });
+    }
+
+    // end credits roll
+    const creditsEl = one(".credits");
+    if (creditsEl) {
+      gsap.fromTo(
+        all(".credit", creditsEl),
+        { y: 60, autoAlpha: 0 },
+        {
+          y: 0,
+          autoAlpha: 1,
+          stagger: 0.25,
+          ease: "power2.out",
+          scrollTrigger: {
+            trigger: creditsEl,
+            start: "top 80%",
+            end: "bottom bottom",
+            scrub: 0.8,
+          },
+        },
+      );
+      const title = one(".credits-title", creditsEl);
+      if (title) {
+        const ls = getComputedStyle(title).letterSpacing;
+        gsap.fromTo(
+          title,
+          { letterSpacing: "0.6em", opacity: 0.2 },
+          {
+            letterSpacing: ls === "normal" ? "0em" : ls,
+            opacity: 1,
+            ease: "none",
+            scrollTrigger: {
+              trigger: creditsEl,
+              start: "top 95%",
+              end: "top 35%",
+              scrub: 0.5,
+            },
+          },
+        );
+      }
+    }
+
+    ScrollTrigger.refresh();
+    let alive = true;
+    document.fonts?.ready.then(() => {
+      if (alive) ScrollTrigger.refresh();
+    });
+
+    return () => {
+      alive = false;
+      document.removeEventListener("click", onAnchor);
+      window.removeEventListener("preloader:done", startHero);
+      gsap.ticker.remove(raf);
+      gsap.ticker.remove(settle);
+      mm.revert();
+      lenis.destroy();
+      window.__lenis = undefined;
+      sceneState.segments.length = 0;
+      sceneState.velocity = 0;
+      sceneState.flare = 0;
+      for (const c of cleanups) c();
+    };
+  });
+
+  return null;
+}

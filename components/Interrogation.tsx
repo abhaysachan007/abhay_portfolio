@@ -50,13 +50,41 @@ export default function Interrogation() {
     if (l && lines.length) l.scrollTop = l.scrollHeight;
   }, [lines]);
 
-  const ask = (question: string) => {
+  const ask = async (question: string) => {
     const text = question.trim();
     if (!text || typing) return;
     setQ("");
-    const a = interrogate(text);
-    setLines((ls) => [...ls, { who: "you", text }, { who: "file", text: "" }]);
+    setTyping(true);
+    const history = lines
+      .slice(1)
+      .map((l) => ({
+        role: l.who === "you" ? "user" : "assistant",
+        content: l.text,
+      }))
+      .slice(-6);
+    setLines((ls) => [
+      ...ls,
+      { who: "you", text },
+      { who: "file", text: "Checking the file…" },
+    ]);
+    const local = interrogate(text);
+    let a: Answer = local;
+    try {
+      const res = await fetch("/api/interrogate", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ question: text, history }),
+        signal: AbortSignal.timeout(20_000),
+      });
+      // 501 means no model key on this deployment; the local answerer covers it
+      if (res.ok) {
+        const data: { text?: string } = await res.json();
+        if (data.text) a = { text: data.text, link: local.link };
+      }
+    } catch {}
+    setLines((ls) => [...ls.slice(0, -1), { who: "file", text: "" }]);
     if (!motionAllowed()) {
+      setTyping(false);
       setLines((ls) => [...ls.slice(0, -1), { who: "file", ...a }]);
       return;
     }

@@ -3113,3 +3113,123 @@ html[data-motion="off"] *::after {
     animation: none;
   }
 }
+
+/* ---------- command palette ---------- */
+.cmdk::backdrop {
+  background: rgba(11, 11, 10, 0.72);
+}
+.cmdk[open] {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr);
+  place-items: start center;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: clamp(12px, 12vh, 140px) 12px 12px;
+  border: 0;
+  background: transparent;
+  overflow: hidden;
+  color: var(--bone);
+}
+.cmdk-panel {
+  display: flex;
+  flex-direction: column;
+  width: min(620px, 100%);
+  min-height: 0;
+  max-height: min(560px, 100%);
+  background: var(--gunmetal);
+  border: 1px solid rgba(181, 154, 91, 0.4);
+  box-shadow: 0 40px 80px rgba(0, 0, 0, 0.6);
+}
+.cmdk-input {
+  min-height: 56px;
+  padding: 0 18px;
+  background: transparent;
+  color: var(--bone);
+  border: 0;
+  border-bottom: 1px solid rgba(232, 225, 211, 0.15);
+  font: 400 17px / 1.2 var(--f-type);
+}
+.cmdk-input:focus-visible {
+  outline: none;
+  border-bottom-color: var(--amber);
+}
+.cmdk-list {
+  flex: 1 1 auto;
+  min-height: 0;
+  padding: 6px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.cmdk-group {
+  margin: 10px 10px 4px;
+  font-size: 11px;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--amber);
+}
+.cmdk-item {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 10px 12px;
+  cursor: pointer;
+  border-left: 2px solid transparent;
+}
+.cmdk-item[aria-selected="true"] {
+  background: rgba(200, 137, 43, 0.12);
+  border-left-color: var(--amber);
+}
+.cmdk-label {
+  font-size: 15px;
+  color: var(--bone);
+}
+.cmdk-hint {
+  font-size: 13px;
+  color: var(--ash);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.cmdk-empty {
+  margin: 16px 12px;
+  color: var(--ash);
+}
+.cmdk-foot {
+  margin: 0;
+  padding: 10px 16px;
+  border-top: 1px solid rgba(232, 225, 211, 0.1);
+  font-size: 12px;
+  letter-spacing: 0.08em;
+  color: var(--ash);
+}
+.cmdk kbd,
+.menu-search kbd {
+  display: inline-block;
+  min-width: 1.6em;
+  padding: 1px 5px;
+  margin: 0 2px;
+  border: 1px solid rgba(232, 225, 211, 0.3);
+  font: inherit;
+  font-size: 0.9em;
+  text-align: center;
+}
+.menu-search {
+  align-self: flex-start;
+  margin-top: 20px;
+  padding: 10px 14px;
+  background: transparent;
+  color: var(--brass-light);
+  border: 1px solid rgba(181, 154, 91, 0.45);
+  font-size: 14px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+.menu-search:hover,
+.menu-search:focus-visible {
+  color: var(--amber);
+  border-color: var(--amber);
+}

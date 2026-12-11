@@ -146,6 +146,16 @@ export default function Nav() {
               <span className="menu-label">{l.label}</span>
             </a>
           ))}
+          <button
+            type="button"
+            className="menu-search cond"
+            onClick={() => {
+              setOpen(false);
+              window.dispatchEvent(new Event("palette:open"));
+            }}
+          >
+            Search the whole file <kbd>Ctrl K</kbd>
+          </button>
         </nav>
       </div>
     </>

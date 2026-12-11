@@ -1,5 +1,6 @@
 import CardDeck from "@/components/CardDeck";
 import CaseDialog from "@/components/CaseDialog";
+import CommandPalette from "@/components/CommandPalette";
 import Cursor from "@/components/Cursor";
 import EasterEgg from "@/components/EasterEgg";
 import Hud from "@/components/Hud";
@@ -470,6 +471,7 @@ export default function Home() {
       </main>
       <CaseDialog />
       <Interrogation />
+      <CommandPalette />
       <EasterEgg />
       <MotionRoot />
     </>

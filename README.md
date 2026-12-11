@@ -1,10 +1,14 @@
 # Sachan & Co. — Abhay Sachan, AI / ML Engineer
 
+[![CI](https://github.com/abhaysachan007/abhay_portfolio/actions/workflows/ci.yml/badge.svg)](https://github.com/abhaysachan007/abhay_portfolio/actions/workflows/ci.yml)
+
 A crime-drama portfolio. Every project is a case file; the CV plays out as eight chapters over one WebGL scene.
 
 - **The film** (`/`): cold open, eight scroll-pinned chapters, a red-string evidence board, newspaper headlines, an interrogation room.
 - **The brief** (`/brief`): a one-page CV for recruiters. Saves as a PDF.
 - **Case files** (`/case/[id]`): one shareable page per project, each with its own share image.
+- **Interrogation room**: ask anything about the work. Answers come from Claude (Opus 5.5) grounded only on `lib/data.ts`, or from a local keyword answerer when no API key is set.
+- **Command palette**: `Ctrl K` or `/` jumps to any chapter, case or action.
 
 ## Stack
 
@@ -27,7 +31,8 @@ npm run lint
 | Design system and storyboard | `docs/DESIGN.md` |
 | Scroll motion | `components/MotionRoot.tsx` |
 | WebGL scene | `lib/scene.ts`, `components/SceneCanvas.tsx` |
-| Interrogation room | `components/Interrogation.tsx`, `lib/interrogate.ts` |
+| Interrogation room | `components/Interrogation.tsx`, `lib/interrogate.ts`, `app/api/interrogate/route.ts` |
+| Command palette | `components/CommandPalette.tsx` |
 | Launch drafts | `docs/LAUNCH.md` |
 
 ## Accessibility and performance
@@ -41,3 +46,4 @@ npm run lint
 | Variable | Purpose |
 |---|---|
 | `SITE_URL` | Canonical domain for share images and the sitemap (Vercel sets a fallback) |
+| `ANTHROPIC_API_KEY` | Optional. Turns on Claude answers in the interrogation room (rate-limited to 20 questions per 10 minutes per visitor) |

@@ -17,6 +17,13 @@ A crime-drama portfolio. Every project is a case file; the CV plays out as eight
 
 Next.js 16 (App Router) · React 19 · Three.js · GSAP (ScrollTrigger, SplitText, ScrambleText, DrawSVG) · Lenis · WebAudio · Biome
 
+## Tests
+
+```bash
+npm run test:install   # one-time: fetch the headless browser
+npm test               # Playwright smoke tests (home, interrogation, palette, case/brief)
+```
+
 ## Run
 
 ```bash
@@ -49,4 +56,5 @@ npm run lint
 | Variable | Purpose |
 |---|---|
 | `SITE_URL` | Canonical domain for share images and the sitemap (Vercel sets a fallback) |
+| `NEXT_PUBLIC_PLAUSIBLE_DOMAIN` | Optional. Your domain to turn on cookieless Plausible analytics; unset means no tracking at all |
 | `ANTHROPIC_API_KEY` | Optional. Turns on Claude answers in the interrogation room (rate-limited to 20 questions per 10 minutes per visitor) |

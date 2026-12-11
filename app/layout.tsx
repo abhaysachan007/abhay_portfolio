@@ -7,6 +7,7 @@ import {
 } from "next/font/google";
 import { profile, skills, timeline } from "@/lib/data";
 import { siteUrl } from "@/lib/site";
+import Analytics from "@/components/Analytics";
 import "./globals.css";
 
 const display = Playfair_Display({
@@ -88,7 +89,10 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           dangerouslySetInnerHTML={{ __html: personLd }}
         />
       </head>
-      <body>{children}</body>
+      <body>
+        {children}
+        <Analytics />
+      </body>
     </html>
   );
 }

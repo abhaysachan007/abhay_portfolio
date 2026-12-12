@@ -78,4 +78,23 @@ test.describe("with motion on", () => {
     await expect(page.locator(".lab-fly")).toHaveCSS("opacity", "1");
     await expect(page.locator(".lab-fly")).toBeInViewport();
   });
+
+  test("the card ring lands in a grid that still flips", async ({ page }) => {
+    await page.goto("/");
+    await page.waitForFunction(() => window.__preloaded && window.__lenis);
+    await page.evaluate(() => {
+      const run = document.querySelector<HTMLElement>(".deck-run");
+      if (!run) throw new Error("no deck");
+      const end =
+        run.getBoundingClientRect().bottom + window.scrollY - innerHeight;
+      window.__lenis?.scrollTo(end, { immediate: true, force: true });
+    });
+    await expect(page.locator(".pcard").last()).toHaveAttribute(
+      "style",
+      /translate3d\(0px, 0px, 0px\) rotateY\(0deg\)/,
+    );
+    const card = page.locator(".pcard-inner").nth(5);
+    await card.click();
+    await expect(card).toHaveAttribute("aria-pressed", "true");
+  });
 });

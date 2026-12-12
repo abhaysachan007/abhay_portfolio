@@ -104,6 +104,16 @@ export const recordStrip = [
   { value: 106, decimals: 0, suffix: "/106", label: "valiron tests passing" },
 ];
 
+export const figures = [
+  { value: "6,910", label: "lung ultrasound frames in the NICU dataset" },
+  { value: "303,977+", label: "adult frames for self-supervised pretraining" },
+  { value: "106/106", label: "valiron tests passing" },
+  { value: "1st", label: "prize at TechForge 3.0" },
+  { value: "Top 15", label: "of 150+ teams, Devbhoomi Cyber Hackathon 3.0" },
+  { value: "157", label: "of 1,301 nationally, ACM Winter Coding Contest" },
+  { value: "Next?", label: "your number goes here" },
+];
+
 export const mainArc = {
   stats: [
     { value: 98.46, decimals: 2, suffix: "%", label: "test accuracy" },
@@ -571,11 +581,8 @@ export const marquee: string[] = [
 
 export const credits: [string, string][] = [
   ["Written, trained and deployed by", "Abhay Sachan"],
-  ["Research supervision", "Prof. Dr. Gaurav Sharma"],
-  ["AdaptIQ supervision", "Dr. Vibhor Sharma"],
   ["Models", "PyTorch · TensorFlow · XGBoost"],
   ["Serving", "FastAPI · Hugging Face · PyPI"],
-  ["This site", "Next.js · Three.js · GSAP · Lenis"],
   ["Filmed on location in", "Dehradun, India"],
 ];
 

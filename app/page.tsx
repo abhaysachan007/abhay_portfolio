@@ -1,7 +1,9 @@
 import CardDeck from "@/components/CardDeck";
 import CaseDialog from "@/components/CaseDialog";
 import CommandPalette from "@/components/CommandPalette";
+import Corridor from "@/components/Corridor";
 import Cursor from "@/components/Cursor";
+import DotSignature from "@/components/DotSignature";
 import EasterEgg from "@/components/EasterEgg";
 import EvidenceLab from "@/components/EvidenceLab";
 import Hud from "@/components/Hud";
@@ -355,6 +357,8 @@ export default function Home() {
           </div>
         </section>
 
+        <Corridor />
+
         <div className="bands opaque">
           <Band />
           <Band reverse />
@@ -457,6 +461,7 @@ export default function Home() {
           <div className="credits">
             <div className="wrap credits-inner">
               <p className="credits-title">Sachan &amp; Co.</p>
+              <DotSignature text="Sachan & Co." />
               <dl className="credits-list">
                 {credits.map(([role, name]) => (
                   <div key={role} className="credit">

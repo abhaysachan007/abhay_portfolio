@@ -1276,48 +1276,81 @@ export default function MotionRoot() {
     const pcards = all(".pcard");
     if (deck && deckList && pcards.length) {
       if (fx) {
-        const bases = pcards.map((c) => ({
-          x: num(gsap.getProperty(c, "x")),
-          y: num(gsap.getProperty(c, "y")),
-          rotation: baseRotation(c),
-        }));
-        const tilt = pcards.map(() => gsap.utils.random(-14, 14));
-        const pile = (i: number) => {
-          const c = pcards[i];
+        // a closed pack opens into a turning ring, then every card lands in its place
+        const run = one(".deck-run") ?? deck;
+        const step = 360 / pcards.length;
+        const turns = 400;
+        let homes: { x: number; y: number }[] = [];
+        let w = 0;
+        let h = 0;
+        const measure = () => {
           const l = offsetOf(deckList);
-          const o = offsetOf(c);
-          return {
-            x: l.x + deckList.offsetWidth / 2 - (o.x + c.offsetWidth / 2),
-            y: l.y + deckList.offsetHeight / 2 - (o.y + c.offsetHeight / 2),
-          };
+          const top = num(getComputedStyle(deck).top.replace("px", ""));
+          w = pcards[0].offsetWidth;
+          h = pcards[0].offsetHeight;
+          const cx = deckList.offsetWidth / 2;
+          const cy = window.innerHeight * 0.5 - top;
+          deck.style.perspectiveOrigin = `50% ${cy}px`;
+          homes = pcards.map((c) => {
+            const o = offsetOf(c);
+            return {
+              x: cx - (o.x - l.x + w / 2),
+              y: cy - (o.y - l.y + h / 2),
+            };
+          });
         };
-        gsap.fromTo(
-          pcards,
-          {
-            x: (i: number) => bases[i].x + pile(i).x,
-            y: (i: number) => bases[i].y + pile(i).y,
-            rotation: (i: number) => tilt[i],
-            rotateX: 35,
-            scale: 0.92,
-            transformPerspective: 1000,
+        const state = { p: 0 };
+        const smooth = (t: number) => t * t * (3 - 2 * t);
+        const render = () => {
+          const open = smooth(clamp01((state.p - 0.1) / 0.2));
+          const spin = clamp01((state.p - 0.12) / 0.63);
+          const size = window.innerWidth < 900 ? 1 : 0.82;
+          pcards.forEach((c, i) => {
+            const land = smooth(
+              clamp01((state.p - 0.72 - i * 0.012) / (0.28 - 0.012 * 8)),
+            );
+            const deg = i * step + turns * spin;
+            // shortest way back to facing the reader
+            const rest = ((((deg + 180) % 360) + 360) % 360) - 180;
+            const rad = (deg * Math.PI) / 180;
+            const r = w * size * 1.5 * open;
+            const depth = 1 - Math.cos(rad);
+            const away = 1 - land;
+            const x = (homes[i].x + Math.sin(rad) * r) * away;
+            const y =
+              (homes[i].y - depth * h * 0.14 * open - i * 2 * (1 - open)) *
+              away;
+            const z = (-depth * r - i * 3 * (1 - open)) * away;
+            const turn = rest * open * away;
+            const roll = (1 - open) * (i - 3.5) * 2.5;
+            const s = size + (1 - size) * land;
+            c.style.transform = `translate3d(${x}px, ${y}px, ${z}px) rotateY(${turn}deg) rotateZ(${roll}deg) scale(${s})`;
+          });
+        };
+        const refit = () => {
+          measure();
+          render();
+        };
+        refit();
+        ScrollTrigger.addEventListener("refresh", refit);
+        gsap.to(state, {
+          p: 1,
+          ease: "none",
+          onUpdate: render,
+          scrollTrigger: {
+            trigger: run,
+            start: "top 80%",
+            end: () =>
+              `+=${window.innerHeight * 0.7 + run.offsetHeight - deck.offsetHeight}`,
+            scrub: 0.6,
+            invalidateOnRefresh: true,
           },
-          {
-            x: (i: number) => bases[i].x,
-            y: (i: number) => bases[i].y,
-            rotation: (i: number) => bases[i].rotation,
-            rotateX: 0,
-            scale: 1,
-            ease: "power3.out",
-            stagger: 0.08,
-            scrollTrigger: {
-              trigger: deck,
-              start: "top 85%",
-              end: "center 60%",
-              scrub: 0.6,
-              invalidateOnRefresh: true,
-            },
-          },
-        );
+        });
+        cleanups.push(() => {
+          ScrollTrigger.removeEventListener("refresh", refit);
+          for (const c of pcards) c.style.transform = "";
+          deck.style.perspectiveOrigin = "";
+        });
       } else {
         gsap.fromTo(
           pcards,
@@ -1524,7 +1557,7 @@ export default function MotionRoot() {
         },
       );
       const title = one(".credits-title", creditsEl);
-      if (title) {
+      if (title && !fx) {
         const ls = getComputedStyle(title).letterSpacing;
         gsap.fromTo(
           title,

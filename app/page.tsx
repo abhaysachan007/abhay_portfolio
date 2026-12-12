@@ -1,17 +1,23 @@
 import CardDeck from "@/components/CardDeck";
 import CaseDialog from "@/components/CaseDialog";
+import CaseMap from "@/components/CaseMap";
 import CommandPalette from "@/components/CommandPalette";
 import Cursor from "@/components/Cursor";
 import DotSignature from "@/components/DotSignature";
 import EasterEgg from "@/components/EasterEgg";
 import EvidenceLab from "@/components/EvidenceLab";
+import EvidenceWall from "@/components/EvidenceWall";
+import FilmReel from "@/components/FilmReel";
 import Hud from "@/components/Hud";
 import Interrogation from "@/components/Interrogation";
 import LiveWire from "@/components/LiveWire";
 import MotionRoot from "@/components/MotionRoot";
 import Nav from "@/components/Nav";
 import Preloader from "@/components/Preloader";
+import RainGlass from "@/components/RainGlass";
 import SceneCanvas from "@/components/SceneCanvas";
+import VaultDoor from "@/components/VaultDoor";
+import WaxSeal from "@/components/WaxSeal";
 import {
   chapters,
   credits,
@@ -102,6 +108,7 @@ export default function Home() {
       <Cursor />
       <Nav />
       <Hud />
+      <CaseMap />
       <div className="progress" aria-hidden="true">
         <div className="progress-bar" />
       </div>
@@ -329,6 +336,8 @@ export default function Home() {
           </div>
         </section>
 
+        <EvidenceWall />
+
         {/* chapter IV — the headlines: proof straight after the work */}
         <section
           id="headlines"
@@ -371,8 +380,10 @@ export default function Home() {
 
         {/* chapter VI — the fronts */}
         <section id="fronts" className="ch section fronts-wrap opaque" data-hud>
-          <div className="wrap">
+          <RainGlass>
             <ChapterCard id="fronts" />
+          </RainGlass>
+          <div className="wrap">
             <div className="fronts">
               {sideQuests.map((q, i) => (
                 <article key={q.title} className="front">
@@ -422,11 +433,12 @@ export default function Home() {
               </ol>
             </div>
           </div>
+          <FilmReel />
         </section>
 
         {/* finale — the offer, then end credits */}
         <section id="contact" className="ch finale-wrap" data-scene data-hud>
-          <div className="stage finale">
+          <VaultDoor>
             <div className="flare" aria-hidden="true" />
             <div className="wrap finale-inner">
               <ChapterCard id="contact" />
@@ -453,8 +465,9 @@ export default function Home() {
                   </a>
                 ))}
               </div>
+              <WaxSeal />
             </div>
-          </div>
+          </VaultDoor>
           <div className="credits">
             <div className="wrap credits-inner">
               <p className="credits-title">Sachan &amp; Co.</p>

@@ -1,4 +1,15 @@
-import { expect, test } from "@playwright/test";
+import { expect, type Page, test } from "@playwright/test";
+
+const ready = (page: Page) =>
+  page.waitForFunction(() => window.__preloaded && window.__lenis);
+
+// a trial click does every check of a real one, including that nothing covers the link,
+// without launching a mail app
+const emailIsReachable = async (page: Page) => {
+  const email = page.locator("a.finale-email");
+  await expect(email).toBeInViewport();
+  await email.click({ trial: true, timeout: 8000 });
+};
 
 // Motion off keeps entrance tweens from hiding content during assertions.
 test.beforeEach(async ({ page }) => {
@@ -58,6 +69,16 @@ test("brief page loads and a case page returns 200", async ({ page }) => {
   await expect(page.getByText(/could not be found/i)).toBeVisible();
 });
 
+test("with motion off the email and the letter need no scroll scene", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await page.locator("a.finale-email").scrollIntoViewIfNeeded();
+  await emailIsReachable(page);
+  await page.getByRole("button", { name: /press the seal/i }).click();
+  await expect(page.locator("dialog.letter")).toBeVisible();
+});
+
 test.describe("with motion on", () => {
   test.beforeEach(async ({ page }) => {
     await page.addInitScript(() => localStorage.setItem("motion", "on"));
@@ -115,4 +136,98 @@ test.describe("with motion on", () => {
     await page.locator(".dossier-page .case-open").click();
     await expect(page.locator("dialog[open]")).toBeVisible();
   });
+
+  for (const [name, width, height] of [
+    ["desktop", 1440, 900],
+    ["phone", 390, 844],
+    ["short phone", 375, 667],
+  ] as const)
+    test(`the map jumps to The Offer with the vault open: ${name}`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width, height });
+      await page.goto("/");
+      await ready(page);
+      const map = page.getByRole("navigation", { name: "Case map" });
+      if (width < 1024) await map.getByRole("button").click();
+      await map.getByRole("link", { name: /the offer/i }).click();
+      await emailIsReachable(page);
+    });
+
+  test("tabbing to the email behind the vault opens it", async ({ page }) => {
+    await page.goto("/");
+    await ready(page);
+    await page.evaluate(() => {
+      const run = document.querySelector<HTMLElement>(".bank-run");
+      if (!run) throw new Error("no vault");
+      window.__lenis?.scrollTo(run.getBoundingClientRect().top + scrollY, {
+        immediate: true,
+        force: true,
+      });
+    });
+    await expect(page.locator(".bank")).toBeVisible();
+    await page.locator("a.finale-email").focus();
+    await emailIsReachable(page);
+  });
+
+  test("a quick tap on the wax seal opens the letter", async ({ page }) => {
+    await page.goto("/#contact");
+    await ready(page);
+    await page.locator(".nav-links").getByText("Offer").click();
+    await emailIsReachable(page);
+    await page.getByRole("button", { name: /press the seal/i }).click();
+    const letter = page.locator("dialog.letter");
+    await expect(letter).toBeVisible();
+    await expect(
+      letter.getByRole("link", { name: /write back/i }),
+    ).toHaveAttribute("href", /^mailto:/);
+    await page.keyboard.press("Escape");
+    await expect(letter).toBeHidden();
+  });
+
+  test("every file on the evidence wall opens and closes", async ({ page }) => {
+    await page.goto("/");
+    await ready(page);
+    await page.evaluate(() => {
+      const run = document.querySelector<HTMLElement>(".wall-run");
+      if (!run) throw new Error("no wall");
+      const end =
+        run.getBoundingClientRect().bottom + window.scrollY - innerHeight;
+      window.__lenis?.scrollTo(end, { immediate: true, force: true });
+    });
+    await expect(page.locator(".wall-title")).toHaveCSS("opacity", "1");
+    const buttons = page.locator(".wall-card .case-open");
+    await expect(buttons).toHaveCount(7);
+    for (const button of await buttons.all()) {
+      await button.click();
+      const dialog = page.locator("dialog.case-dialog");
+      await expect(dialog).toBeVisible();
+      await dialog.getByRole("button", { name: "Close file" }).click();
+      await expect(dialog).toBeHidden();
+    }
+  });
+
+  for (const [run, part, end] of [
+    [".wall-run", ".wall-world", /scale\(1\)/],
+    [".deck-run", ".pcard:nth-of-type(6)", /rotateY\(0deg\)/],
+  ] as const)
+    test(`${run} still finishes after a resize further down`, async ({
+      page,
+    }) => {
+      await page.goto("/");
+      await ready(page);
+      const jump = (selector: string) =>
+        page.evaluate((s) => {
+          const el = document.querySelector<HTMLElement>(s);
+          if (!el) throw new Error(s);
+          const y = el.getBoundingClientRect().bottom + scrollY - innerHeight;
+          window.__lenis?.scrollTo(y, { immediate: true, force: true });
+        }, selector);
+      await jump("body");
+      await expect(page.locator(".bank")).toBeHidden();
+      await page.setViewportSize({ width: 1024, height: 700 });
+      await page.waitForTimeout(1200);
+      await jump(run);
+      await expect(page.locator(part)).toHaveAttribute("style", end);
+    });
 });

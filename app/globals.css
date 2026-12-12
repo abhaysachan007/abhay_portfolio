@@ -1270,8 +1270,10 @@ main {
   line-height: 1.1;
   color: var(--bone);
 }
+/* inline-block so words can rotate; pre keeps each word's trailing space */
 .mword {
-  display: inline;
+  display: inline-block;
+  white-space: pre;
 }
 .house-rules {
   display: grid;
@@ -3398,6 +3400,161 @@ html[data-motion="off"] *::after {
     animation: none;
     display: none;
   }
+}
+
+.lab-canvas,
+.lab-note,
+.lab-rail,
+.lab-fly {
+  display: none;
+}
+/* the film: pinned under the same gate as the hero (EvidenceLab.tsx reads it too) */
+@media (min-width: 1024px), (min-height: 740px) {
+  .fx .lab {
+    height: 720svh;
+    padding-block: 0;
+  }
+  .fx .lab-stage {
+    position: sticky;
+    top: 0;
+    height: 100svh;
+    overflow: hidden;
+    background: radial-gradient(circle at 68% 48%, #1d1915 0%, var(--soot) 62%);
+  }
+  .fx .lab-canvas {
+    position: absolute;
+    inset: 0;
+    display: block;
+    width: 100%;
+    height: 100%;
+    font-family: var(--f-cond);
+  }
+  .fx .lab-inner {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    padding-top: calc(var(--nav-h) + 12px);
+    padding-bottom: 92px;
+    opacity: calc(1 - var(--fly, 0) * 4);
+  }
+  .fx .lab-title {
+    max-width: 14ch;
+    margin-bottom: 0;
+    font-size: clamp(24px, 3vw, 44px);
+  }
+  .fx .lab-flow {
+    position: relative;
+    display: block;
+    height: 210px;
+    margin-top: auto;
+  }
+  .fx .lab-step {
+    position: absolute;
+    inset: auto 0 0;
+    padding: 0;
+    background: none;
+    border: 0;
+    opacity: 0;
+    translate: 0 28px;
+    transition:
+      opacity 0.3s ease,
+      translate 0.5s var(--ease-expo);
+  }
+  .fx .lab-step.is-on {
+    opacity: 1;
+    translate: 0 0;
+  }
+  .fx .lab-step-title {
+    font-size: clamp(32px, 4.6vw, 68px);
+    font-weight: 900;
+    line-height: 1.02;
+  }
+  .fx .lab-detail {
+    font-size: 17px;
+    color: var(--bone);
+  }
+  .fx .lab-wire,
+  .fx .lab-classes {
+    display: none;
+  }
+  .fx .lab-note {
+    display: block;
+    margin: 16px 0 12px;
+    font-size: 13px;
+    color: var(--ash);
+  }
+  .fx .lab-rail {
+    display: block;
+    flex: none;
+    height: 2px;
+    background: linear-gradient(var(--amber), var(--amber)) no-repeat
+      rgba(232, 225, 211, 0.18);
+    background-size: calc(var(--film, 0) * 100%) 100%;
+  }
+  .fx .lab-fly {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-content: center;
+    justify-items: center;
+    margin: 0;
+    text-align: center;
+    color: #fff;
+    opacity: calc((var(--fly, 0) - 0.62) * 4);
+    scale: calc(0.6 + var(--fly, 0) * 0.4);
+    pointer-events: none;
+  }
+  .fx .lab-fly strong {
+    font: 900 clamp(96px, 24vw, 380px) / 0.9 var(--f-display);
+    text-shadow: 0 10px 60px rgba(60, 0, 0, 0.7);
+  }
+  .fx .lab-fly span {
+    padding: 8px 14px;
+    background: var(--soot);
+    font-size: clamp(14px, 1.6vw, 22px);
+  }
+}
+@media (min-width: 1024px) {
+  .fx .lab-inner > * {
+    max-width: 480px;
+  }
+  .fx .lab-inner > .lab-rail {
+    width: 100%;
+    max-width: none;
+  }
+  .fx .lab-flow {
+    width: 100%;
+    height: 260px;
+  }
+}
+
+/* a lifted top edge, so the rising curtain reads against the chapter before it */
+.fx .arsenal,
+.fx .fronts-wrap,
+.fx .record-wrap {
+  background: linear-gradient(#24211f, var(--soot) 60svh);
+}
+
+/* ---------- fronts: rolling shutters ---------- */
+.front::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  border-radius: inherit;
+  background:
+    linear-gradient(var(--brass-light), var(--brass-dark)) 0
+    calc(var(--shut, 0) * 100%) / 100% 10px no-repeat,
+    repeating-linear-gradient(
+      180deg,
+      #3b3a3f 0 3px,
+      #26252a 3px 14px,
+      #131215 14px 17px
+    )
+    0 calc(var(--shut, 0) * 170px);
+  clip-path: inset(0 0 calc((1 - var(--shut, 0)) * 100%) 0);
+  pointer-events: none;
 }
 
 /* ---------- the wire (live GitHub) ---------- */

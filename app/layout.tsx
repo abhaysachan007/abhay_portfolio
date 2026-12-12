@@ -5,9 +5,9 @@ import {
   Playfair_Display,
   Special_Elite,
 } from "next/font/google";
+import Analytics from "@/components/Analytics";
 import { profile, skills, timeline } from "@/lib/data";
 import { siteUrl } from "@/lib/site";
-import Analytics from "@/components/Analytics";
 import "./globals.css";
 
 const display = Playfair_Display({

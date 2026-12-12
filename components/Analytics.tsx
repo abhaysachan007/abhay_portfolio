@@ -8,5 +8,7 @@ export default function Analytics() {
     process.env.NEXT_PUBLIC_PLAUSIBLE_SRC ??
     "https://plausible.io/js/script.js";
   if (!domain) return null;
-  return <Script defer data-domain={domain} src={src} strategy="afterInteractive" />;
+  return (
+    <Script defer data-domain={domain} src={src} strategy="afterInteractive" />
+  );
 }

@@ -749,8 +749,22 @@ export default function MotionRoot() {
         // a lamp passes: each word lights brass, then settles to bone
         .fromTo(
           mwords,
-          { opacity: 0.12, color: "#9A9184" },
-          { opacity: 1, color: "#B59A5B", duration: 0.3, stagger: 0.06 },
+          {
+            opacity: 0.12,
+            color: "#9A9184",
+            yPercent: 45,
+            rotateX: -80,
+            transformPerspective: 700,
+            transformOrigin: "50% 100%",
+          },
+          {
+            opacity: 1,
+            color: "#B59A5B",
+            yPercent: 0,
+            rotateX: 0,
+            duration: 0.3,
+            stagger: 0.06,
+          },
           0,
         )
         .fromTo(
@@ -1216,6 +1230,44 @@ export default function MotionRoot() {
     };
     gsap.ticker.add(settle);
 
+    // ---------- curtains: a chapter sinks back while the next opens over it ----------
+    if (fx) {
+      const acts = all(".arsenal, .fronts-wrap, .record-wrap");
+      for (const act of acts) {
+        gsap.fromTo(
+          act,
+          { clipPath: "inset(0% 7% 0% 7% round 36px 36px 0px 0px)" },
+          {
+            clipPath: "inset(0% 0% 0% 0% round 0px 0px 0px 0px)",
+            ease: "none",
+            scrollTrigger: {
+              trigger: act,
+              start: "top 100%",
+              end: "top 25%",
+              scrub: true,
+            },
+          },
+        );
+        const inner = one(".wrap", act);
+        if (inner)
+          gsap.fromTo(
+            inner,
+            { scale: 1, opacity: 1, transformOrigin: "50% 100%" },
+            {
+              scale: 0.9,
+              opacity: 0.25,
+              ease: "power1.in",
+              scrollTrigger: {
+                trigger: act,
+                start: "bottom 75%",
+                end: "bottom top",
+                scrub: true,
+              },
+            },
+          );
+      }
+    }
+
     // ---------- chapter V: the arsenal ----------
     const arsenal = one(".arsenal");
     cardsIn(arsenal);
@@ -1285,33 +1337,30 @@ export default function MotionRoot() {
     // ---------- chapter VI: the fronts ----------
     cardsIn(one(".fronts-wrap"));
     const fronts = all(".front");
-    if (fronts.length)
-      gsap.fromTo(
-        fronts,
-        {
-          y: 90,
-          rotateY: -70,
-          rotation: (i: number) => (i % 2 ? 6 : -6),
-          autoAlpha: 0,
-          transformPerspective: 900,
-          transformOrigin: "0% 50%",
-        },
-        {
-          y: 0,
-          rotateY: 0,
-          // fronts have no CSS tilt; reading the live angle picks up the StrictMode first run's from-state
-          rotation: 0,
-          autoAlpha: 1,
-          stagger: 0.15,
-          ease: "power3.out",
+    // opening time: each shopfront's shutter rolls up as it climbs the screen
+    fronts.forEach((f, i) => {
+      gsap
+        .timeline({
           scrollTrigger: {
-            trigger: ".fronts",
-            start: "top 90%",
-            end: "bottom 85%",
-            scrub: 0.6,
+            trigger: f,
+            start: "top 100%",
+            end: "top 48%",
+            scrub: 0.5,
           },
-        },
-      );
+        })
+        .fromTo(
+          f,
+          { y: 70 + (i % 3) * 30 },
+          { y: 0, duration: 0.6, ease: "power3.out" },
+          0,
+        )
+        .fromTo(
+          f,
+          { "--shut": 1 },
+          { "--shut": 0, duration: 0.6, ease: "power2.inOut" },
+          0.4,
+        );
+    });
 
     // ---------- chapter VII: the record ----------
     cardsIn(one(".record-wrap"));

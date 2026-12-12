@@ -208,8 +208,8 @@ export default function Home() {
         </section>
 
         {/* chapter II — the big job: a dossier opens */}
-        <section id="job" className="ch job-wrap" data-scene data-hud>
-          <div className="job-pin">
+        <section id="job" className="ch job-wrap" data-hud>
+          <div className="job-pin" data-scene>
             <div className="stage job">
               <div className="wrap job-inner">
                 <ChapterCard id="job" />
@@ -260,7 +260,7 @@ export default function Home() {
             </div>
           </div>
           <EvidenceLab />
-          <div className="wrap job-next">
+          <div className="wrap job-next" data-scene>
             <article className="case case-wide">
               <span className="pin" aria-hidden="true" />
               <div className="case-head">

@@ -1,7 +1,6 @@
 import CardDeck from "@/components/CardDeck";
 import CaseDialog from "@/components/CaseDialog";
 import CommandPalette from "@/components/CommandPalette";
-import Corridor from "@/components/Corridor";
 import Cursor from "@/components/Cursor";
 import DotSignature from "@/components/DotSignature";
 import EasterEgg from "@/components/EasterEgg";
@@ -356,8 +355,6 @@ export default function Home() {
             </div>
           </div>
         </section>
-
-        <Corridor />
 
         <div className="bands opaque">
           <Band />

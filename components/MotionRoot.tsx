@@ -893,7 +893,7 @@ export default function MotionRoot() {
         tl.to({}, { duration: 0.4 });
       } else {
         gsap.fromTo(
-          all(".dossier > *"),
+          all(".dossier > :not(.dossier-cover)"),
           { y: 50, autoAlpha: 0 },
           {
             y: 0,
@@ -908,6 +908,29 @@ export default function MotionRoot() {
             },
           },
         );
+        // no pinned stage here, so the cover opens as the file climbs the screen
+        const cover = fx ? one(".dossier-cover") : null;
+        if (cover)
+          gsap
+            .timeline({
+              defaults: { ease: "none" },
+              scrollTrigger: {
+                trigger: ".dossier",
+                start: "top 50%",
+                end: "top 15%",
+                scrub: 0.5,
+              },
+            })
+            .fromTo(
+              cover,
+              {
+                rotateY: 0,
+                transformPerspective: 1600,
+                transformOrigin: "0% 50%",
+              },
+              { rotateY: -110, duration: 1, ease: "power1.inOut" },
+            )
+            .set(cover, { visibility: "hidden" });
         for (const c of counters)
           counterTween(c, {
             duration: 1.8,

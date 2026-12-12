@@ -97,4 +97,22 @@ test.describe("with motion on", () => {
     await card.click();
     await expect(card).toHaveAttribute("aria-pressed", "true");
   });
+
+  test("on a phone the cover opens and the file can be tapped", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto("/");
+    await page.waitForFunction(() => window.__preloaded && window.__lenis);
+    await page.evaluate(() => {
+      const file = document.querySelector(".dossier");
+      if (!file) throw new Error("no dossier");
+      const top = file.getBoundingClientRect().top + window.scrollY - 60;
+      window.__lenis?.scrollTo(top, { immediate: true, force: true });
+    });
+    await expect(page.locator(".dossier-cover")).toBeHidden();
+    // a real click, so anything lying over the button fails the test
+    await page.locator(".dossier-page .case-open").click();
+    await expect(page.locator("dialog[open]")).toBeVisible();
+  });
 });

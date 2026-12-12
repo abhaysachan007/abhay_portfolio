@@ -2,13 +2,14 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { chapters, profile, projects } from "@/lib/data";
+import { landingY } from "@/lib/stage";
 
 type Cmd = { label: string; group: string; hint?: string; run: () => void };
 
 const go = (id: string) => {
   const el = document.getElementById(id);
   if (!el) return;
-  if (window.__lenis) window.__lenis.scrollTo(el, { duration: 1.6 });
+  if (window.__lenis) window.__lenis.scrollTo(landingY(el), { duration: 1.6 });
   else el.scrollIntoView();
 };
 

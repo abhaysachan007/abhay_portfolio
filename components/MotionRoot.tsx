@@ -10,6 +10,7 @@ import {
   useGSAP,
 } from "@/lib/gsap";
 import { sceneState } from "@/lib/sceneState";
+import { landingY } from "@/lib/stage";
 
 declare global {
   interface Window {
@@ -299,7 +300,7 @@ export default function MotionRoot() {
       if (!el) return;
       e.preventDefault();
       if (window.__lenis)
-        window.__lenis.scrollTo(el, { duration: 1.4, force: true });
+        window.__lenis.scrollTo(landingY(el), { duration: 1.4, force: true });
       else el.scrollIntoView();
       el.setAttribute("tabindex", "-1");
       el.focus({ preventScroll: true });
@@ -1361,8 +1362,10 @@ export default function MotionRoot() {
           ease: "none",
           onUpdate: render,
           scrollTrigger: {
-            trigger: run,
-            start: "top 80%",
+            // the chapter curtain shrinks .wrap, which would skew a trigger inside it
+            trigger: arsenal ?? run,
+            start: () =>
+              `top+=${arsenal ? offsetOf(run).y - offsetOf(arsenal).y : 0} 80%`,
             end: () =>
               `+=${window.innerHeight * 0.7 + run.offsetHeight - deck.offsetHeight}`,
             scrub: 0.6,

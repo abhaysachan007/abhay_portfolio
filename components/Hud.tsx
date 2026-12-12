@@ -1,10 +1,9 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import { REEL, watchChapter } from "@/lib/chapterWatch";
 import { chapters } from "@/lib/data";
 import { GLYPHS, gsap, motionAllowed } from "@/lib/gsap";
-
-const REEL = [{ id: "top", num: "", title: "Cold open" }, ...chapters];
 
 export default function Hud() {
   const label = useRef<HTMLSpanElement>(null);
@@ -27,26 +26,7 @@ export default function Hud() {
         scrambleText: { text, chars: GLYPHS, speed: 0.6 },
       });
     };
-    const els = REEL.map((c) => document.getElementById(c.id)).filter(
-      (e): e is HTMLElement => !!e,
-    );
-    let current = -1;
-    // the chapter crossing the middle of the screen owns the HUD
-    const io = new IntersectionObserver(
-      (entries) => {
-        for (const e of entries) {
-          if (!e.isIntersecting) continue;
-          const i = REEL.findIndex((c) => c.id === e.target.id);
-          if (i !== -1 && i !== current) {
-            current = i;
-            show(i);
-          }
-        }
-      },
-      { rootMargin: "-50% 0px -50% 0px" },
-    );
-    for (const el of els) io.observe(el);
-    return () => io.disconnect();
+    return watchChapter(show);
   }, []);
 
   return (

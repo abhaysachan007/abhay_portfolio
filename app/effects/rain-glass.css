@@ -1,0 +1,46 @@
+.rain-title {
+  width: 100%;
+  max-width: var(--max);
+  margin-inline: auto;
+  padding-inline: var(--pad);
+}
+.rain-street,
+.rain-glass {
+  display: none;
+}
+/* same gate as TALL in lib/stage.ts */
+@media (min-width: 1024px), (min-height: 740px) {
+  .fx .fronts-wrap {
+    padding-top: 0;
+  }
+  .fx .rain-run {
+    height: 260svh;
+    margin-bottom: 96px;
+  }
+  .fx .rain-stage {
+    position: sticky;
+    top: 0;
+    display: flex;
+    align-items: center;
+    height: 100svh;
+    overflow: hidden;
+  }
+  .fx .rain-street,
+  .fx .rain-glass {
+    position: absolute;
+    inset: 0;
+    display: block;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+  }
+  .fx .rain-title {
+    position: relative;
+  }
+  .fx .rain-title .chapter-card {
+    margin-bottom: 0;
+  }
+  .fx .rain-title .chapter-sub {
+    color: var(--bone);
+  }
+}

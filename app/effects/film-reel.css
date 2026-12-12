@@ -1,0 +1,102 @@
+.reel-run {
+  display: none;
+}
+/* same gate as TALL in lib/stage.ts; outside it the rap-sheet timeline shows instead */
+@media (min-width: 1024px), (min-height: 740px) {
+  .fx .record-wrap .timeline {
+    display: none;
+  }
+  .fx .reel-run {
+    position: relative;
+    display: block;
+    height: 460svh;
+  }
+  .reel-stage {
+    position: sticky;
+    top: 0;
+    display: flex;
+    align-items: center;
+    height: 100svh;
+    overflow: hidden;
+  }
+  .reel-strip {
+    --hole: 46px;
+    position: relative;
+    display: flex;
+    gap: 14px;
+    width: max-content;
+    margin: 0;
+    padding: var(--hole) 60vw;
+    background:
+      repeating-linear-gradient(
+        90deg,
+        transparent 0 12px,
+        rgba(220, 197, 142, 0.5) 12px 30px,
+        transparent 30px 42px
+      )
+      0 14px / 100% 18px no-repeat,
+      repeating-linear-gradient(
+        90deg,
+        transparent 0 12px,
+        rgba(220, 197, 142, 0.5) 12px 30px,
+        transparent 30px 42px
+      )
+      0 calc(100% - 14px) / 100% 18px no-repeat,
+      #15110c;
+    border-block: 1px solid rgba(181, 154, 91, 0.35);
+    box-shadow: 0 40px 80px rgba(0, 0, 0, 0.6);
+    list-style: none;
+    will-change: transform;
+  }
+  .reel-frame {
+    position: relative;
+    flex: none;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    width: min(76vw, 560px);
+    min-height: min(54svh, 460px);
+    padding: 52px clamp(20px, 3vw, 44px) 32px;
+    background: color-mix(in srgb, #d9b878 calc(var(--lit, 0) * 100%), #2b2319);
+    color: color-mix(in srgb, var(--ink) calc(var(--lit, 0) * 100%), #b5a98f);
+    border-radius: 6px;
+  }
+  .reel-no {
+    position: absolute;
+    top: 18px;
+    left: clamp(20px, 3vw, 44px);
+    font-size: 12px;
+    font-weight: 600;
+  }
+  .reel-when {
+    margin: 0 0 10px;
+    font-size: 15px;
+    line-height: 1.5;
+  }
+  .reel-title {
+    margin: 0 0 8px;
+    font: 900 clamp(24px, 2.8vw, 40px) / 1.08 var(--f-display);
+  }
+  .reel-place {
+    margin: 0;
+    font-size: 16px;
+    font-weight: 600;
+    line-height: 1.45;
+  }
+  .reel-note {
+    margin: 14px 0 0;
+    font-size: 15px;
+    line-height: 1.55;
+  }
+  /* the projector lamp behind the gate */
+  .reel-gate {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background: radial-gradient(
+      ellipse 42% 55% at 50% 50%,
+      rgba(255, 214, 150, 0.16),
+      transparent 70%
+    );
+  }
+}

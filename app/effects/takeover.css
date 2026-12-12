@@ -1,0 +1,42 @@
+/* the open file covers the screen; without motion the dialog keeps its dark backdrop */
+.cd-paper {
+  display: none;
+}
+.case-dialog[data-takeover] {
+  background: transparent;
+}
+.case-dialog[data-takeover] .cd-paper {
+  display: block;
+  position: fixed;
+  inset: 0;
+  background-color: var(--manila);
+  background-image:
+    radial-gradient(
+      ellipse 40% 30% at 85% 15%,
+      rgba(122, 98, 52, 0.14),
+      transparent 70%
+    ),
+    radial-gradient(
+      ellipse 30% 22% at 10% 90%,
+      rgba(122, 98, 52, 0.1),
+      transparent 70%
+    );
+  pointer-events: none;
+}
+.case-dialog[data-takeover] .cd-sheet {
+  background: none;
+  box-shadow: none;
+}
+/* no backdrop left to click, so Close stays in reach on long files */
+.case-dialog[data-takeover] .cd-head {
+  position: sticky;
+  top: calc(-1 * clamp(16px, 4vw, 64px));
+  z-index: 2;
+  padding-block: 14px;
+  background: var(--manila);
+}
+/* the stamp overlaps the pinned header, which would otherwise cut it in half */
+.case-dialog[data-takeover] .cd-stamp {
+  z-index: 3;
+  pointer-events: none;
+}

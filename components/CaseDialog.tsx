@@ -3,10 +3,24 @@
 import { useEffect, useRef, useState } from "react";
 import { projects } from "@/lib/data";
 import { gsap, motionAllowed } from "@/lib/gsap";
+import "@/app/effects/takeover.css";
+
+// the card a button sits on, as a clip the size of that card on a full-screen sheet
+function cardClip(button: HTMLElement | null) {
+  const card = button?.closest(".case, .dossier-page, .wall-card");
+  const r = card?.getBoundingClientRect();
+  const { innerWidth: w, innerHeight: h } = window;
+  if (!r?.width || r.bottom < 0 || r.top > h || r.right < 0 || r.left > w)
+    return "inset(45% 40% 45% 40%)";
+  const edge = (n: number) => `${Math.max(0, n)}px`;
+  return `inset(${edge(r.top)} ${edge(w - r.right)} ${edge(h - r.bottom)} ${edge(r.left)})`;
+}
+const FULL = "inset(0px 0px 0px 0px)";
 
 export default function CaseDialog() {
   const ref = useRef<HTMLDialogElement>(null);
   const opener = useRef<HTMLElement | null>(null);
+  const closing = useRef(false);
   const [id, setId] = useState<string | null>(null);
   const p = projects.find((x) => x.id === id);
   const num = p ? projects.indexOf(p) + 1 : 0;
@@ -29,64 +43,66 @@ export default function CaseDialog() {
     d.querySelector<HTMLElement>(".cd-close")?.focus();
     window.__lenis?.stop();
     if (!motionAllowed()) return;
-    const sheet = d.querySelector(".cd-sheet");
+    d.dataset.takeover = "";
     const tl = gsap.timeline();
     tl.fromTo(
-      d,
-      { backgroundColor: "rgba(11,11,10,0)" },
-      { backgroundColor: "rgba(11,11,10,0.82)", duration: 0.4 },
+      d.querySelector(".cd-paper"),
+      { clipPath: cardClip(opener.current), autoAlpha: 1 },
+      { clipPath: FULL, duration: 0.75, ease: "expo.inOut" },
     )
       .fromTo(
-        sheet,
-        { yPercent: 18, rotation: -3, clipPath: "inset(0 0 100% 0)" },
-        {
-          yPercent: 0,
-          rotation: 0,
-          clipPath: "inset(0 0 0% 0)",
-          duration: 0.7,
-          ease: "expo.out",
-        },
-        0.05,
-      )
-      .fromTo(
         d.querySelectorAll(".cd-block"),
-        { y: 18, autoAlpha: 0 },
+        { y: 26, autoAlpha: 0 },
         { y: 0, autoAlpha: 1, duration: 0.5, stagger: 0.06, ease: "expo.out" },
-        0.3,
+        0.5,
       )
       .fromTo(
         d.querySelector(".cd-stamp"),
         { scale: 2.6, autoAlpha: 0 },
         { scale: 1, autoAlpha: 1, duration: 0.35, ease: "power4.in" },
-        0.55,
+        0.85,
       );
     return () => {
-      tl.kill();
+      tl.revert();
     };
   }, [id]);
 
   const close = () => {
     const d = ref.current;
-    if (!d) return;
+    if (!d || closing.current) return;
     const done = () => {
+      closing.current = false;
       d.close();
+      delete d.dataset.takeover;
       setId(null);
       window.__lenis?.start();
-      opener.current?.focus();
+      opener.current?.focus({ preventScroll: true });
     };
     if (!motionAllowed()) return done();
-    gsap.to(d.querySelector(".cd-sheet"), {
-      yPercent: 12,
-      autoAlpha: 0,
-      duration: 0.3,
-      ease: "power2.in",
-      onComplete: () => {
-        gsap.set(d.querySelector(".cd-sheet"), {
-          clearProps: "opacity,visibility",
-        });
-        done();
-      },
-    });
+    closing.current = true;
+    // the file shrinks back into the card it came from
+    const sheet = d.querySelector(".cd-sheet");
+    const paper = d.querySelector(".cd-paper");
+    gsap
+      .timeline({
+        onComplete: () => {
+          done();
+          gsap.set([sheet, paper], { clearProps: "all" });
+        },
+      })
+      .to(sheet, { autoAlpha: 0, duration: 0.18, ease: "none" })
+      .fromTo(
+        paper,
+        { clipPath: FULL },
+        {
+          clipPath: cardClip(opener.current),
+          duration: 0.5,
+          ease: "expo.inOut",
+          immediateRender: false,
+        },
+        0.08,
+      )
+      .to(paper, { autoAlpha: 0, duration: 0.15 });
   };
 
   return (
@@ -103,6 +119,7 @@ export default function CaseDialog() {
         if (e.target === ref.current) close();
       }}
     >
+      <span className="cd-paper" aria-hidden="true" />
       {p && (
         <article className="cd-sheet">
           <header className="cd-head cd-block">

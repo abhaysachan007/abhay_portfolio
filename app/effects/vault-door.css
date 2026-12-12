@@ -1,0 +1,102 @@
+.bank {
+  display: none;
+}
+/* same gate as TALL in lib/stage.ts. The door only exists where the scroll that opens it does */
+@media (min-width: 1024px), (min-height: 740px) {
+  .fx .bank-run::after {
+    content: "";
+    display: block;
+    height: 260svh;
+  }
+  .fx .bank-run > .finale {
+    position: sticky;
+    top: 0;
+  }
+  .fx .bank {
+    --r: min(37svh, 42vw);
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    z-index: 3;
+    display: block;
+    height: 100svh;
+    overflow: hidden;
+    pointer-events: none;
+  }
+  .bank-world {
+    position: absolute;
+    inset: 0;
+    perspective: 1500px;
+    will-change: transform;
+  }
+  .bank-wall {
+    position: absolute;
+    inset: 0;
+    background:
+      radial-gradient(
+        circle at 50% 50%,
+        #6b5a36 calc(var(--r) + 10px),
+        #231e17 calc(var(--r) + 12px),
+        #39322790 calc(var(--r) + 34px),
+        transparent calc(var(--r) + 36px)
+      ),
+      linear-gradient(90deg, transparent 49.9%, #0006 50%, transparent 50.1%) 0
+      0 / 25% 100%,
+      linear-gradient(transparent 49.8%, #0006 50%, transparent 50.2%) 0 0 /
+      100% 33.4%,
+      radial-gradient(circle at 50% 35%, #2e2922, #100e0c 75%);
+    mask: radial-gradient(
+      circle at 50% 50%,
+      transparent var(--r),
+      #000 calc(var(--r) + 1px)
+    );
+  }
+  .bank-leaf {
+    position: absolute;
+    left: calc(50% - var(--r) * 1.02);
+    top: calc(50% - var(--r) * 1.02);
+    width: calc(var(--r) * 2.04);
+    height: calc(var(--r) * 2.04);
+    transform-origin: 2% 50%;
+    will-change: transform;
+  }
+  /* a solid disc behind the artwork, so nothing shows through its gaps when shut */
+  .bank-leaf::before {
+    content: "";
+    position: absolute;
+    inset: 0.5%;
+    border-radius: 50%;
+    background: #0e0c0a;
+  }
+  .bank-leaf svg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+  }
+  .bank-bolts rect {
+    fill: url(#bank-brass);
+    transform: translateY(calc(var(--bolt, 0) * 46px));
+  }
+  .bank-ring {
+    fill: none;
+    stroke: #b59a5b;
+    stroke-width: 2;
+    opacity: 0.55;
+  }
+  .bank-mono {
+    font: italic 900 44px var(--f-display);
+    fill: var(--brass-light);
+  }
+  .bank-name {
+    position: absolute;
+    top: 3.5svh;
+    left: 0;
+    right: 0;
+    margin: 0;
+    font: italic 900 clamp(20px, 2.4vw, 34px) / 1 var(--f-display);
+    color: var(--brass);
+    text-align: center;
+  }
+}

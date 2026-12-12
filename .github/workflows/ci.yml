@@ -15,7 +15,7 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      - run: npx biome check app components lib
+      - run: npx biome check app components lib proxy.ts
       - run: npx next typegen
       - run: npx tsc --noEmit
       - run: npm run build

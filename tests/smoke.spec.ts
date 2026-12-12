@@ -53,9 +53,8 @@ test("brief page loads and a case page returns 200", async ({ page }) => {
   await expect(page.getByRole("heading", { level: 1 })).toContainText(
     /Lung Ultrasound/i,
   );
-  // /case/[id] is Partial Prerender: the shell is 200 and notFound() streams in,
-  // so assert on the rendered not-found content, not the HTTP status.
-  await page.goto("/case/does-not-exist");
+  const missing = await page.goto("/case/does-not-exist");
+  expect(missing?.status()).toBe(404);
   await expect(page.getByText(/could not be found/i)).toBeVisible();
 });
 

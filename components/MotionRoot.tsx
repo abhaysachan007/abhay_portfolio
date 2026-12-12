@@ -345,6 +345,9 @@ export default function MotionRoot() {
     const startHero = () => {
       lenis.start();
       heroIntro();
+      const el = document.getElementById(window.location.hash.slice(1));
+      if (el?.querySelector("[data-land]"))
+        lenis.scrollTo(landingY(el), { immediate: true, force: true });
     };
     if (window.__preloaded) startHero();
     else window.addEventListener("preloader:done", startHero, { once: true });
@@ -1257,6 +1260,18 @@ export default function MotionRoot() {
     // ---------- curtains: a chapter sinks back while the next opens over it ----------
     if (fx) {
       const acts = all(".arsenal, .fronts-wrap, .record-wrap");
+      // GSAP redraws mid-refresh, and a chapter measured while sunk puts every trigger
+      // inside it 10% off, so sinking waits until the refresh is over
+      let measuring = false;
+      const sinks: { els: HTMLElement[]; by: number }[] = [];
+      const drawSink = () => {
+        for (const { els, by } of sinks)
+          for (const el of els) {
+            const k = measuring ? 0 : by;
+            el.style.transform = k ? `scale(${1 - 0.1 * k})` : "";
+            el.style.opacity = k ? String(1 - 0.75 * k) : "";
+          }
+      };
       for (const act of acts) {
         gsap.fromTo(
           act,
@@ -1272,24 +1287,45 @@ export default function MotionRoot() {
             },
           },
         );
-        const inner = one(".wrap", act);
-        if (inner)
-          gsap.fromTo(
-            inner,
-            { scale: 1, opacity: 1, transformOrigin: "50% 100%" },
-            {
-              scale: 0.9,
-              opacity: 0.25,
-              ease: "power1.in",
-              scrollTrigger: {
-                trigger: act,
-                start: "bottom 75%",
-                end: "bottom top",
-                scrub: true,
-              },
-            },
-          );
+        // The Record ends on its film reel, so that has to sink too
+        const inner = [one(".wrap", act), one(".reel-stage", act)].filter(
+          (el) => !!el,
+        );
+        const state = { els: inner, by: 0 };
+        sinks.push(state);
+        for (const el of inner) el.style.transformOrigin = "50% 100%";
+        gsap.to(state, {
+          by: 1,
+          ease: "power1.in",
+          onUpdate: drawSink,
+          scrollTrigger: {
+            trigger: act,
+            start: "bottom 75%",
+            end: "bottom top",
+            scrub: true,
+          },
+        });
       }
+      const flatten = () => {
+        measuring = true;
+        drawSink();
+      };
+      const sink = () => {
+        measuring = false;
+        drawSink();
+      };
+      ScrollTrigger.addEventListener("refreshInit", flatten);
+      ScrollTrigger.addEventListener("refresh", sink);
+      cleanups.push(() => {
+        ScrollTrigger.removeEventListener("refreshInit", flatten);
+        ScrollTrigger.removeEventListener("refresh", sink);
+        for (const { els } of sinks)
+          for (const el of els) {
+            el.style.transform = "";
+            el.style.transformOrigin = "";
+            el.style.opacity = "";
+          }
+      });
     }
 
     // ---------- chapter V: the arsenal ----------
@@ -1362,10 +1398,8 @@ export default function MotionRoot() {
           ease: "none",
           onUpdate: render,
           scrollTrigger: {
-            // the chapter curtain shrinks .wrap, which would skew a trigger inside it
-            trigger: arsenal ?? run,
-            start: () =>
-              `top+=${arsenal ? offsetOf(run).y - offsetOf(arsenal).y : 0} 80%`,
+            trigger: run,
+            start: "top 80%",
             end: () =>
               `+=${window.innerHeight * 0.7 + run.offsetHeight - deck.offsetHeight}`,
             scrub: 0.6,

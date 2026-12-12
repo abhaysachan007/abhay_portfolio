@@ -12,7 +12,8 @@
     position: sticky;
     top: 0;
   }
-  .fx .bank {
+  /* armed by VaultDoor only while the scroll that opens it is running */
+  .fx .bank-run[data-armed] .bank {
     --r: min(37svh, 42vw);
     position: absolute;
     top: 0;
@@ -22,7 +23,6 @@
     display: block;
     height: 100svh;
     overflow: hidden;
-    pointer-events: none;
   }
   .bank-world {
     position: absolute;

@@ -6,6 +6,8 @@ const ready = (page: Page) =>
 // a trial click does every check of a real one, including that nothing covers the link,
 // without launching a mail app
 const emailIsReachable = async (page: Page) => {
+  // the finale sits pinned behind the vault, so it can be in view and still shut away
+  await expect(page.locator(".bank")).toBeHidden();
   const email = page.locator("a.finale-email");
   await expect(email).toBeInViewport();
   await email.click({ trial: true, timeout: 8000 });
@@ -170,8 +172,35 @@ test.describe("with motion on", () => {
     await emailIsReachable(page);
   });
 
-  test("a quick tap on the wax seal opens the letter", async ({ page }) => {
+  test("a link straight to #contact lands past the vault", async ({ page }) => {
     await page.goto("/#contact");
+    await ready(page);
+    await emailIsReachable(page);
+  });
+
+  test("the shut vault blocks the links behind it", async ({ page }) => {
+    await page.goto("/");
+    await ready(page);
+    await page.evaluate(() => {
+      const run = document.querySelector<HTMLElement>(".bank-run");
+      if (!run) throw new Error("no vault");
+      window.__lenis?.scrollTo(run.getBoundingClientRect().top + scrollY, {
+        immediate: true,
+        force: true,
+      });
+    });
+    await expect(page.locator(".bank")).toBeInViewport({ ratio: 0.9 });
+    const hit = await page.locator("a.finale-email").evaluate((el) => {
+      const r = el.getBoundingClientRect();
+      return document
+        .elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)
+        ?.closest(".bank, a.finale-email")?.className;
+    });
+    expect(hit).toBe("bank");
+  });
+
+  test("a quick tap on the wax seal opens the letter", async ({ page }) => {
+    await page.goto("/");
     await ready(page);
     await page.locator(".nav-links").getByText("Offer").click();
     await emailIsReachable(page);

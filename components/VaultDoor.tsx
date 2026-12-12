@@ -45,8 +45,10 @@ export default function VaultDoor({ children }: { children: ReactNode }) {
             force: true,
           });
       };
+      run.dataset.armed = "";
       run.addEventListener("focusin", onFocus);
       return () => {
+        delete run.dataset.armed;
         run.removeEventListener("focusin", onFocus);
         for (const el of [door, world, leaf]) el.removeAttribute("style");
         wheel.removeAttribute("transform");

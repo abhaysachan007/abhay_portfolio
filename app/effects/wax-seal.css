@@ -1,0 +1,139 @@
+.seal {
+  margin-top: 32px;
+}
+.seal-btn {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--bone);
+  font-size: 13px;
+  text-align: left;
+  cursor: pointer;
+  user-select: none;
+  -webkit-touch-callout: none;
+  touch-action: manipulation;
+}
+.seal-btn svg {
+  flex: none;
+  width: 104px;
+  height: 104px;
+  overflow: visible;
+  filter: drop-shadow(0 8px 14px rgba(0, 0, 0, 0.55));
+}
+.seal-btn .cond {
+  max-width: 18ch;
+  line-height: 1.5;
+}
+.seal-track,
+.seal-ring {
+  fill: none;
+  stroke-width: 2.5;
+}
+.seal-track {
+  stroke: rgba(181, 154, 91, 0.28);
+}
+.seal-ring {
+  stroke: var(--amber);
+  transform: rotate(-90deg);
+  transform-origin: 50% 50%;
+}
+.seal-wax {
+  transform-origin: 80px 80px;
+}
+.seal-rim {
+  fill: rgba(70, 8, 8, 0.28);
+  stroke: rgba(255, 170, 150, 0.4);
+  stroke-width: 2;
+}
+.seal-mono {
+  font: italic 900 38px var(--f-display);
+  fill: #f0b3a6;
+}
+@media (min-width: 1024px) {
+  .seal {
+    position: absolute;
+    top: 0;
+    right: var(--pad);
+    margin: 0;
+  }
+  .seal-btn {
+    flex-direction: column;
+    text-align: center;
+  }
+  .seal-btn svg {
+    width: clamp(140px, 24svh, 220px);
+    height: clamp(140px, 24svh, 220px);
+  }
+}
+
+.letter::backdrop {
+  background: rgba(11, 11, 10, 0.86);
+}
+.letter {
+  width: min(620px, calc(100% - 32px));
+  max-width: none;
+  max-height: calc(100% - 32px);
+  margin: auto;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  overflow: auto;
+}
+.letter-sheet {
+  position: relative;
+  padding: clamp(28px, 6vw, 60px);
+  background: var(--newsprint);
+}
+.letter :focus-visible {
+  outline-color: var(--ink);
+}
+.letter-close {
+  float: right;
+  margin: 0 0 12px 16px;
+  border-color: var(--ink);
+  background: transparent;
+  color: var(--ink);
+}
+.letter-title {
+  margin: 0 0 24px;
+  font: italic 900 clamp(26px, 4vw, 38px) / 1.15 var(--f-display);
+}
+.letter-sheet p.tw {
+  margin: 0 0 16px;
+  font-size: 17px;
+  line-height: 1.7;
+}
+.letter-sign {
+  margin: 28px 0;
+  font: italic 700 28px / 1 var(--f-display);
+}
+.letter-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.letter-send,
+.letter-copy {
+  display: inline-flex;
+  align-items: center;
+  min-height: 48px;
+  padding: 0 22px;
+  border: 1px solid var(--ink);
+  background: none;
+  color: var(--ink);
+  font-size: 13px;
+  cursor: pointer;
+}
+.letter-send {
+  background: var(--ink);
+  color: var(--newsprint);
+}
+.letter-sheet p.letter-address {
+  margin: 16px 0 0;
+  font-size: 15px;
+  overflow-wrap: anywhere;
+}

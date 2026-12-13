@@ -98,6 +98,10 @@
     z-index: 3;
     cursor: grabbing;
   }
+  /* its own layer, or every swing repaints the whole wall at half the frame rate */
+  .fx .wall-run[data-loose] .wall-string {
+    will-change: transform;
+  }
   .fx .wall-hint {
     position: absolute;
     bottom: 4svh;

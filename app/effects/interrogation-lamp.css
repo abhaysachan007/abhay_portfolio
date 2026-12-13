@@ -55,6 +55,8 @@
     inset: 0;
     display: block;
     pointer-events: none;
+    /* no hard edge where the room ends */
+    mask: linear-gradient(#000 70%, transparent);
     background:
       radial-gradient(
         circle at var(--at),

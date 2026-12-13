@@ -325,7 +325,12 @@ export default function MotionRoot() {
     const mm = gsap.matchMedia();
 
     // ---------- lenis ----------
-    const lenis = new Lenis({ autoRaf: false, lerp: 0.1 });
+    const lenis = new Lenis({
+      autoRaf: false,
+      lerp: 0.1,
+      // a stopped Lenis swallows every wheel and touch, even inside the window that stopped it
+      prevent: (node) => node.matches("dialog, [role=dialog]"),
+    });
     window.__lenis = lenis;
     lenis.on("scroll", ScrollTrigger.update);
     const raf = (t: number) => lenis.raf(t * 1000);

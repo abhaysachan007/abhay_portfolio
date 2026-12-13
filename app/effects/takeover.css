@@ -10,17 +10,11 @@
   position: fixed;
   inset: 0;
   background-color: var(--manila);
-  background-image:
-    radial-gradient(
-      ellipse 40% 30% at 85% 15%,
-      rgba(122, 98, 52, 0.14),
-      transparent 70%
-    ),
-    radial-gradient(
-      ellipse 30% 22% at 10% 90%,
-      rgba(122, 98, 52, 0.1),
-      transparent 70%
-    );
+  background-image: radial-gradient(
+    ellipse 30% 22% at 10% 90%,
+    rgba(122, 98, 52, 0.1),
+    transparent 70%
+  );
   pointer-events: none;
 }
 .case-dialog[data-takeover] .cd-sheet {
@@ -35,8 +29,7 @@
   padding-block: 14px;
   background: var(--manila);
 }
-/* the stamp overlaps the pinned header, which would otherwise cut it in half */
+/* clear of the pinned header, and passing under it once the file scrolls */
 .case-dialog[data-takeover] .cd-stamp {
-  z-index: 3;
-  pointer-events: none;
+  margin-top: 36px;
 }

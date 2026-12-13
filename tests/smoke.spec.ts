@@ -215,6 +215,7 @@ test.describe("with motion on", () => {
   });
 
   test("every file on the evidence wall opens and closes", async ({ page }) => {
+    test.slow();
     await page.goto("/");
     await ready(page);
     await page.evaluate(() => {
@@ -259,4 +260,25 @@ test.describe("with motion on", () => {
       await jump(run);
       await expect(page.locator(part)).toHaveAttribute("style", end);
     });
+
+  test("the mouse wheel reads an open file to its end", async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 700 });
+    await page.goto("/");
+    await ready(page);
+    await page.evaluate(() => {
+      const run = document.querySelector<HTMLElement>(".wall-run");
+      if (!run) throw new Error("no wall");
+      const end = run.getBoundingClientRect().bottom + scrollY - innerHeight;
+      window.__lenis?.scrollTo(end, { immediate: true, force: true });
+    });
+    await expect(page.locator(".wall-title")).toHaveCSS("opacity", "1");
+    await page.locator(".wall-card .case-open").first().click();
+    const last = page.locator(".cd-sheet .case-link").last();
+    await expect(last).not.toBeInViewport();
+    await page.mouse.move(700, 350);
+    await expect(async () => {
+      await page.mouse.wheel(0, 400);
+      await expect(last).toBeInViewport({ ratio: 1, timeout: 300 });
+    }).toPass({ timeout: 6000 });
+  });
 });

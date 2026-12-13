@@ -3725,3 +3725,8 @@ html:not(.fx)::view-transition-new(root) {
     animation-delay: 0s;
   }
 }
+
+/* a tilted card must not widen the page on a phone */
+.ops-wrap {
+  overflow-x: clip;
+}

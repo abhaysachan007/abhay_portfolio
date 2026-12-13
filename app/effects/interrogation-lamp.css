@@ -1,0 +1,102 @@
+.lamp-title {
+  width: 100%;
+  max-width: var(--max);
+  margin-inline: auto;
+  padding-inline: var(--pad);
+}
+.lamp-dark,
+.lamp-arm {
+  display: none;
+}
+/* same gate as TALL in lib/stage.ts */
+@media (min-width: 1024px), (min-height: 740px) {
+  .fx .rule {
+    padding-top: 0;
+  }
+  .fx .lamp-run {
+    height: 240svh;
+    margin-bottom: 72px;
+  }
+  .fx .lamp-stage {
+    --cord: 20svh;
+    --shade: clamp(120px, 15vw, 210px);
+    --hang: calc(var(--cord) + var(--shade) * 0.4);
+    position: sticky;
+    top: 0;
+    display: flex;
+    align-items: center;
+    height: 100svh;
+    padding-top: 22svh;
+    overflow: hidden;
+  }
+  .fx .lamp-title {
+    text-align: center;
+  }
+  .fx .lamp-title .chapter-card {
+    margin-bottom: 0;
+  }
+  .fx .lamp-title .chapter-num {
+    justify-content: center;
+  }
+  .fx .lamp-title .chapter-title::after {
+    margin-inline: auto;
+    background: linear-gradient(90deg, transparent, var(--brass), transparent);
+  }
+  .fx .lamp-title .chapter-sub {
+    margin-inline: auto;
+    color: var(--bone);
+  }
+  /* the light leaves the bulb, so its source moves with the swing */
+  .fx .lamp-dark {
+    --cone: calc(15deg + var(--open, 0) * 42deg);
+    --at: calc(50% + var(--hang) * sin(var(--swing, 0deg)))
+      calc(var(--hang) * cos(var(--swing, 0deg)));
+    position: absolute;
+    inset: 0;
+    display: block;
+    pointer-events: none;
+    background:
+      radial-gradient(
+        circle at var(--at),
+        rgb(255 214 150 / 0.42),
+        rgb(255 214 150 / 0.14) 6svh,
+        rgb(255 214 150 / 0.04) 12svh,
+        rgb(255 214 150 / 0) 22svh
+      ),
+      conic-gradient(
+        from calc(180deg - var(--swing, 0deg)) at var(--at),
+        rgb(255 200 120 / 0.14),
+        transparent var(--cone) calc(360deg - var(--cone)),
+        rgb(255 200 120 / 0.14)
+      ),
+      conic-gradient(
+        from calc(180deg - var(--swing, 0deg)) at var(--at),
+        transparent calc(var(--cone) * 0.7),
+        rgb(6 6 5 / calc(0.97 - var(--open, 0) * 0.6)) calc(var(--cone) * 1.25)
+          calc(360deg - var(--cone) * 1.25),
+        transparent calc(360deg - var(--cone) * 0.7)
+      );
+  }
+  .fx .lamp-arm {
+    position: absolute;
+    top: 0;
+    left: calc(50% - var(--shade) / 2);
+    display: block;
+    width: var(--shade);
+    transform-origin: 50% 0;
+    rotate: calc(var(--swing, 0deg) * -1);
+    pointer-events: none;
+  }
+  .lamp-arm::before {
+    content: "";
+    display: block;
+    width: 3px;
+    height: var(--cord);
+    margin-inline: auto;
+    background: #4b4337;
+  }
+  .lamp-arm svg {
+    display: block;
+    width: 100%;
+  }
+}

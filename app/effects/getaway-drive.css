@@ -1,0 +1,101 @@
+.drive-title {
+  width: 100%;
+  max-width: var(--max);
+  margin-inline: auto;
+  padding-inline: var(--pad);
+}
+.drive-city,
+.drive-road,
+.drive-rig {
+  display: none;
+}
+/* same gate as TALL in lib/stage.ts */
+@media (min-width: 1024px), (min-height: 740px) {
+  .fx .arsenal {
+    padding-top: 0;
+  }
+  .fx .drive-run {
+    height: 300svh;
+    margin-bottom: 96px;
+  }
+  .fx .drive-stage {
+    --road: 14svh;
+    --car: clamp(230px, 36vw, 620px);
+    position: sticky;
+    top: 0;
+    display: flex;
+    align-items: flex-end;
+    height: 100svh;
+    padding-bottom: calc(var(--road) + var(--car) * 0.31 + 5svh);
+    overflow: hidden;
+    background: #0d0c0b;
+  }
+  .fx .drive-title {
+    position: relative;
+  }
+  .fx .drive-title .chapter-card {
+    margin-bottom: 0;
+  }
+  .fx .drive-title .chapter-sub {
+    color: var(--bone);
+  }
+  .fx .drive-city {
+    position: absolute;
+    left: 0;
+    bottom: var(--road);
+    display: block;
+    width: 106%;
+    height: 62svh;
+  }
+  .fx .drive-road {
+    position: absolute;
+    inset: auto 0 0;
+    display: block;
+    height: var(--road);
+    background:
+      repeating-linear-gradient(
+        90deg,
+        var(--brass-dark) 0 70px,
+        transparent 70px 150px
+      )
+      0 62% / 100% 4px no-repeat,
+      linear-gradient(#1d1a17, #0b0b0a);
+    border-top: 2px solid #3a342b;
+  }
+  /* the rig's left edge is the car's nose: night ahead of it, light behind */
+  .fx .drive-rig {
+    position: absolute;
+    inset: 0;
+    display: block;
+    pointer-events: none;
+    will-change: transform;
+  }
+  .drive-dark {
+    --at: 0 calc(100% - var(--road) - var(--car) * 0.11);
+    position: absolute;
+    inset: 0 auto 0 0;
+    width: 110vw;
+    background:
+      conic-gradient(
+        from 48deg at var(--at),
+        transparent,
+        rgb(255 214 150 / 0.26) 30deg,
+        transparent 56deg
+      ),
+      conic-gradient(
+        from 90deg at var(--at),
+        rgb(6 6 5 / 0.2),
+        rgb(6 6 5 / 0.97) 16deg 306deg,
+        rgb(6 6 5 / 0.1) 330deg,
+        rgb(6 6 5 / 0.1) 352deg,
+        rgb(6 6 5 / 0.2)
+      );
+    mask: linear-gradient(90deg, transparent, #000 9vw);
+  }
+  .drive-car {
+    position: absolute;
+    right: 100%;
+    bottom: calc(var(--road) - 12px);
+    width: var(--car);
+  }
+}

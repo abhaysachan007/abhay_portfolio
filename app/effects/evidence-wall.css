@@ -43,7 +43,8 @@
 .wall-card .case-open {
   margin-top: 0;
 }
-.wall-string {
+.wall-string,
+.wall-hint {
   display: none;
 }
 
@@ -80,10 +81,35 @@
     position: absolute;
     z-index: 1;
     width: clamp(168px, 16.5vw, 280px);
-    translate: -50% -50%;
-    rotate: var(--tilt, 0deg);
+    translate: calc(-50% + var(--dx, 0px)) calc(-50% + var(--dy, 0px));
+    /* it hangs from its pin */
+    transform-origin: 50% 0;
+    rotate: calc(var(--tilt, 0deg) + var(--sway, 0deg));
     scale: calc(1.5 - 0.5 * var(--in, 0));
     opacity: var(--in, 0);
+  }
+  .fx .wall-run[data-loose] .wall-card {
+    cursor: grab;
+    user-select: none;
+    /* a finger can pull a card sideways and still scroll the page */
+    touch-action: pan-y;
+  }
+  .fx .wall-run[data-loose] .wall-card[data-held] {
+    z-index: 3;
+    cursor: grabbing;
+  }
+  .fx .wall-hint {
+    position: absolute;
+    bottom: 4svh;
+    left: 0;
+    right: 0;
+    display: block;
+    margin: 0;
+    font-size: 13px;
+    color: var(--ash);
+    text-align: center;
+    opacity: var(--wall, 0);
+    pointer-events: none;
   }
   .fx .wall-string {
     position: absolute;
@@ -137,6 +163,11 @@
   }
 }
 @media (min-height: 740px) and (max-width: 1023px) {
+  /* the bottom corners belong to the map and Interrogate buttons here */
+  .fx .wall-hint {
+    top: calc(6% + clamp(28px, 4vw, 60px) * 1.05 + 4px);
+    bottom: auto;
+  }
   .fx .wall-card {
     width: min(43vw, 260px);
     padding: 18px 12px 10px;

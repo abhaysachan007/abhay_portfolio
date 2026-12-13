@@ -4,6 +4,7 @@ import { Fragment, useRef } from "react";
 import { projects } from "@/lib/data";
 import { useGSAP } from "@/lib/gsap";
 import { clamp01, landingY, playStage, smooth, span } from "@/lib/stage";
+import { wallPhysics } from "@/lib/wallPhysics";
 import "@/app/effects/evidence-wall.css";
 
 export default function EvidenceWall() {
@@ -21,7 +22,15 @@ export default function EvidenceWall() {
     let h = 0;
     let length = 0;
     let reach: number[] = [];
+    let base = "";
     let last = 0;
+    let greeted = false;
+
+    const physics = wallPhysics(cards, (d) => {
+      // a stretched thread is longer than its dash, so it is drawn solid until it settles
+      path.style.strokeDasharray = d ? "none" : `${length}`;
+      path.setAttribute("d", d ?? base);
+    });
 
     const measure = () => {
       w = world.offsetWidth;
@@ -46,7 +55,13 @@ export default function EvidenceWall() {
         return path.getTotalLength();
       });
       length = reach[reach.length - 1] ?? 0;
-      path.style.strokeDasharray = `${length}`;
+      base = d;
+      physics.place(
+        cards.map((c) => ({
+          x: c.offsetLeft,
+          y: c.offsetTop - c.offsetHeight / 2,
+        })),
+      );
     };
 
     const render = (p: number) => {
@@ -68,6 +83,16 @@ export default function EvidenceWall() {
         );
       });
       run.style.setProperty("--wall", String(span(p, 0.8, 0.95)));
+      const settled = p >= 0.95;
+      run.toggleAttribute("data-loose", settled);
+      // the thread is still being drawn below this, and needs its own path back
+      if (p < 0.82) {
+        if (greeted) physics.reset();
+        greeted = false;
+      } else if (settled && !greeted) {
+        greeted = true;
+        physics.nudge();
+      }
     };
 
     playStage(run, render, () => {
@@ -88,7 +113,58 @@ export default function EvidenceWall() {
           });
       };
       run.addEventListener("focusin", onFocus);
+
+      let grab: { id: number; i: number; x: number; y: number } | null = null;
+      let pulled = false;
+      const onDown = (e: PointerEvent) => {
+        const card = (e.target as Element).closest<HTMLElement>(".wall-card");
+        if (!card || grab || e.button || !run.hasAttribute("data-loose"))
+          return;
+        pulled = false;
+        grab = {
+          id: e.pointerId,
+          i: cards.indexOf(card),
+          x: e.clientX,
+          y: e.clientY,
+        };
+      };
+      const onMove = (e: PointerEvent) => {
+        if (!grab || e.pointerId !== grab.id) return;
+        const x = e.clientX - grab.x;
+        const y = e.clientY - grab.y;
+        if (!pulled) {
+          // a press that barely moves is still a click on Open
+          if (Math.hypot(x, y) < 6) return;
+          pulled = true;
+          world.setPointerCapture(e.pointerId);
+          cards[grab.i].dataset.held = "";
+          physics.hold(grab.i);
+        }
+        physics.drag(x, y);
+      };
+      const onUp = (e: PointerEvent) => {
+        if (!grab || e.pointerId !== grab.id) return;
+        delete cards[grab.i].dataset.held;
+        if (pulled) physics.drop();
+        grab = null;
+      };
+      const onClick = (e: MouseEvent) => {
+        if (pulled) e.stopPropagation();
+        pulled = false;
+      };
+      world.addEventListener("pointerdown", onDown);
+      window.addEventListener("pointermove", onMove);
+      window.addEventListener("pointerup", onUp);
+      window.addEventListener("pointercancel", onUp);
+      world.addEventListener("click", onClick, true);
       return () => {
+        physics.reset();
+        world.removeEventListener("pointerdown", onDown);
+        window.removeEventListener("pointermove", onMove);
+        window.removeEventListener("pointerup", onUp);
+        window.removeEventListener("pointercancel", onUp);
+        world.removeEventListener("click", onClick, true);
+        run.removeAttribute("data-loose");
         ro.disconnect();
         run.removeEventListener("focusin", onFocus);
         world.style.transform = "";
@@ -112,6 +188,9 @@ export default function EvidenceWall() {
       <div className="wall-stage">
         <p className="wall-title">
           Seven cases. <span>One wall.</span>
+        </p>
+        <p className="wall-hint cond" aria-hidden="true">
+          Pull a card
         </p>
         <div className="wall-world">
           {projects.map((p, i) => (

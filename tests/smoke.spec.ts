@@ -13,6 +13,14 @@ const emailIsReachable = async (page: Page) => {
   await email.click({ trial: true, timeout: 8000 });
 };
 
+const jumpToEnd = (page: Page, selector: string) =>
+  page.evaluate((s) => {
+    const run = document.querySelector<HTMLElement>(s);
+    if (!run) throw new Error(s);
+    const end = run.getBoundingClientRect().bottom + scrollY - innerHeight;
+    window.__lenis?.scrollTo(end, { immediate: true, force: true });
+  }, selector);
+
 // Motion off keeps entrance tweens from hiding content during assertions.
 test.beforeEach(async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem("motion", "off"));
@@ -260,6 +268,54 @@ test.describe("with motion on", () => {
       await jump(run);
       await expect(page.locator(part)).toHaveAttribute("style", end);
     });
+
+  for (const [run, part, css, value] of [
+    [".lamp-run", ".lamp-stage", "--open", "1"],
+    [".domino-run", ".domino-title", "clip-path", "inset(-10% 0% -10% 0px)"],
+  ] as const)
+    test(`${run} ends with its title showing`, async ({ page }) => {
+      await page.goto("/");
+      await ready(page);
+      await jumpToEnd(page, run);
+      await expect(page.locator(part)).toHaveCSS(css, value);
+    });
+
+  test("the getaway car drives off and leaves the title clear", async ({
+    page,
+  }) => {
+    await page.goto("/");
+    await ready(page);
+    await page.locator(".nav-links").getByText("Arsenal").click();
+    await expect(page.locator("#arsenal .chapter-title")).toBeInViewport();
+    await expect(async () => {
+      const left = await page
+        .locator(".drive-car")
+        .evaluate((el) => el.getBoundingClientRect().left);
+      expect(left).toBeGreaterThanOrEqual(1280);
+    }).toPass({ timeout: 8000 });
+  });
+
+  test("a pulled card springs back and opens nothing", async ({ page }) => {
+    await page.goto("/");
+    await ready(page);
+    await jumpToEnd(page, ".wall-run");
+    await expect(page.locator(".wall-run")).toHaveAttribute("data-loose", "");
+    const card = page.locator(".wall-card").nth(3);
+    const open = card.locator(".case-open");
+    const box = await open.boundingBox();
+    if (!box) throw new Error("no button");
+    const x = box.x + box.width / 2;
+    const y = box.y + box.height / 2;
+    await page.mouse.move(x, y);
+    await page.mouse.down();
+    await page.mouse.move(x + 120, y - 80, { steps: 8 });
+    await expect(card).toHaveCSS("--dx", "120.00px");
+    await page.mouse.up();
+    await expect(page.locator("dialog[open]")).toHaveCount(0);
+    await expect(card).toHaveCSS("--dx", "", { timeout: 12_000 });
+    await open.click();
+    await expect(page.locator("dialog.case-dialog")).toBeVisible();
+  });
 
   test("the mouse wheel reads an open file to its end", async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 700 });

@@ -3,19 +3,23 @@ import CaseDialog from "@/components/CaseDialog";
 import CaseMap from "@/components/CaseMap";
 import CommandPalette from "@/components/CommandPalette";
 import Cursor from "@/components/Cursor";
+import DominoFall from "@/components/DominoFall";
 import DotSignature from "@/components/DotSignature";
 import EasterEgg from "@/components/EasterEgg";
 import EvidenceLab from "@/components/EvidenceLab";
 import EvidenceWall from "@/components/EvidenceWall";
 import FilmReel from "@/components/FilmReel";
+import GetawayDrive from "@/components/GetawayDrive";
 import Hud from "@/components/Hud";
 import Interrogation from "@/components/Interrogation";
+import InterrogationLamp from "@/components/InterrogationLamp";
 import LiveWire from "@/components/LiveWire";
 import MotionRoot from "@/components/MotionRoot";
 import Nav from "@/components/Nav";
 import Preloader from "@/components/Preloader";
 import RainGlass from "@/components/RainGlass";
 import SceneCanvas from "@/components/SceneCanvas";
+import ShatteredGlass from "@/components/ShatteredGlass";
 import VaultDoor from "@/components/VaultDoor";
 import WaxSeal from "@/components/WaxSeal";
 import {
@@ -190,8 +194,10 @@ export default function Home() {
 
         {/* chapter I — the man */}
         <section id="man" className="ch section rule opaque" data-hud>
-          <div className="wrap">
+          <InterrogationLamp>
             <ChapterCard id="man" />
+          </InterrogationLamp>
+          <div className="wrap">
             <div className="man-grid">
               <p className="man-summary">{profile.summary}</p>
               <p className="man-goal tw">{profile.goal}</p>
@@ -338,6 +344,8 @@ export default function Home() {
 
         <EvidenceWall />
 
+        <ShatteredGlass />
+
         {/* chapter IV — the headlines: proof straight after the work */}
         <section
           id="headlines"
@@ -372,8 +380,10 @@ export default function Home() {
 
         {/* chapter V — the arsenal: a deck of cards */}
         <section id="arsenal" className="ch section arsenal opaque" data-hud>
-          <div className="wrap">
+          <GetawayDrive>
             <ChapterCard id="arsenal" />
+          </GetawayDrive>
+          <div className="wrap">
             <CardDeck />
           </div>
         </section>
@@ -435,6 +445,8 @@ export default function Home() {
           </div>
           <FilmReel />
         </section>
+
+        <DominoFall />
 
         {/* finale — the offer, then end credits */}
         <section id="contact" className="ch finale-wrap" data-scene data-hud>

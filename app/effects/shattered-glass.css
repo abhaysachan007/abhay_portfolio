@@ -1,0 +1,22 @@
+.glass-run {
+  display: none;
+}
+/* same gate as TALL in lib/stage.ts */
+@media (min-width: 1024px), (min-height: 740px) {
+  .fx .glass-run {
+    display: block;
+    height: 340svh;
+  }
+  .glass-stage {
+    position: sticky;
+    top: 0;
+    height: 100svh;
+    overflow: hidden;
+  }
+  .glass-stage canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+    font-family: var(--f-display);
+  }
+}

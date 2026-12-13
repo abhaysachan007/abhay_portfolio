@@ -1,0 +1,60 @@
+.domino-run {
+  display: none;
+}
+/* same gate as TALL in lib/stage.ts */
+@media (min-width: 1024px), (min-height: 740px) {
+  .fx .domino-run {
+    position: relative;
+    display: block;
+    height: 300svh;
+    background: var(--soot);
+  }
+  .domino-stage {
+    --floor: 20svh;
+    position: sticky;
+    top: 0;
+    height: 100svh;
+    overflow: hidden;
+    background: radial-gradient(
+      ellipse 70% 60% at 50% 78%,
+      rgb(181 154 91 / 0.2),
+      transparent
+    );
+  }
+  .domino-stage::after {
+    content: "";
+    position: absolute;
+    inset: auto 0 0;
+    height: var(--floor);
+    background: linear-gradient(#25201a, #0b0b0a);
+    border-top: 1px solid rgb(181 154 91 / 0.45);
+  }
+  .domino-title {
+    position: absolute;
+    bottom: calc(var(--floor) + var(--tile, 0px) * 1.3);
+    left: 50%;
+    margin: 0;
+    font: 900 clamp(52px, 13vw, 24svh) / 1 var(--f-display);
+    color: var(--bone);
+    text-transform: uppercase;
+    white-space: nowrap;
+    translate: -50% 0;
+  }
+  .domino-row {
+    position: absolute;
+    inset: 0 0 var(--floor);
+  }
+  .domino {
+    position: absolute;
+    bottom: 0;
+    width: calc(var(--tile, 0px) * 0.1);
+    height: var(--tile, 0px);
+    transform-origin: 100% 100%;
+    will-change: transform;
+  }
+  .domino svg {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+}

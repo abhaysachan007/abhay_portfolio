@@ -4,8 +4,17 @@
 /* same gate as TALL in lib/stage.ts */
 @media (min-width: 1024px), (min-height: 740px) {
   .fx .glass-run {
+    /* the pane holds still for --crack of scrolling, and Chapter IV is in place behind it by then */
+    --crack: 40svh;
+    position: relative;
+    z-index: 2;
     display: block;
-    height: 340svh;
+    height: 260svh;
+    margin-bottom: calc(var(--crack) - 260svh);
+    pointer-events: none;
+  }
+  .fx .sniper-run + .glass-run {
+    margin-top: -100svh;
   }
   .glass-stage {
     position: sticky;
@@ -18,5 +27,19 @@
     width: 100%;
     height: 100%;
     font-family: var(--f-display);
+  }
+  .glass-run:not([data-live]) canvas {
+    visibility: hidden;
+  }
+  /* the glass was the title, so the chapter goes straight to its papers */
+  .fx .headlines .chapter-title {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .fx .headlines .chapter-num {
+    margin-bottom: 6px;
   }
 }

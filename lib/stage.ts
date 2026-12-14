@@ -9,9 +9,11 @@ export const span = (p: number, from: number, to: number) =>
   clamp01((p - from) / (to - from));
 
 // a run holds one sticky stage as its first child; this is how far it stays pinned
-const pinned = (run: HTMLElement) =>
-  run.offsetHeight -
-  ((run.firstElementChild as HTMLElement)?.offsetHeight ?? 0);
+const pinned = (run: HTMLElement) => {
+  const stage = run.firstElementChild as HTMLElement | null;
+  if (!stage || getComputedStyle(stage).position !== "sticky") return 0;
+  return run.offsetHeight - stage.offsetHeight;
+};
 
 // scrubs render(0–1) across a run. setup() builds what render needs and returns its undo.
 export function playStage(
@@ -41,13 +43,14 @@ export function playStage(
   });
 }
 
-// where a jump to this element should stop: past its intro, with the content showing
+// where a jump to this element should stop: past its intro, with the content showing.
+// data-land can hold the share of the run that counts as the intro
 export function landingY(el: HTMLElement) {
   const run = el.matches("[data-land]")
     ? el
     : el.querySelector<HTMLElement>("[data-land]");
   const target = run ?? el;
   const top = target.getBoundingClientRect().top + window.scrollY;
-  const rest = run ? pinned(run) : 0;
+  const rest = run ? pinned(run) * Number(run.dataset.land || 1) : 0;
   return rest > 1 ? top + rest : top;
 }

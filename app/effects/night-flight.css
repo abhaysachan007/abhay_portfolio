@@ -1,0 +1,40 @@
+.flight-run {
+  display: none;
+}
+/* same gate as TALL in lib/stage.ts */
+@media (min-width: 1024px), (min-height: 740px) {
+  .fx .flight-run {
+    position: relative;
+    z-index: 1;
+    display: block;
+    height: 520svh;
+    background: var(--soot);
+  }
+  .flight-stage {
+    position: sticky;
+    top: 0;
+    height: 100svh;
+    overflow: hidden;
+  }
+  .flight-stage canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+    font-family: var(--f-display);
+  }
+  .flight-line {
+    position: absolute;
+    inset: auto var(--pad) 16svh;
+    margin: 0;
+    font: italic 900 clamp(30px, 4.6vw, 68px) / 1.1 var(--f-display);
+    color: var(--bone);
+    text-align: center;
+    text-shadow: 0 2px 24px #000;
+  }
+  .flight-dark {
+    position: absolute;
+    inset: 0;
+    background: var(--soot);
+    opacity: 0;
+  }
+}

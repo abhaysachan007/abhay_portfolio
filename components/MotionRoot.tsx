@@ -351,7 +351,7 @@ export default function MotionRoot() {
       lenis.start();
       heroIntro();
       const el = document.getElementById(window.location.hash.slice(1));
-      if (el?.querySelector("[data-land]"))
+      if (el?.matches("[data-land]") || el?.querySelector("[data-land]"))
         lenis.scrollTo(landingY(el), { immediate: true, force: true });
     };
     if (window.__preloaded) startHero();
@@ -1183,7 +1183,7 @@ export default function MotionRoot() {
               autoAlpha: 1,
               duration: 1,
             },
-            i,
+            i + 0.25,
           );
           for (let j = 0; j < i; j++)
             tl.to(
@@ -1193,7 +1193,7 @@ export default function MotionRoot() {
                 duration: 0.6,
                 ease: "none",
               },
-              i + 0.2,
+              i + 0.45,
             );
         });
         tl.to({}, { duration: 0.6 });

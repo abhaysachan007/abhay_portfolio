@@ -1,8 +1,9 @@
 "use client";
 
 import { useRef } from "react";
-import { gsap, useGSAP } from "@/lib/gsap";
-import { playStage, smooth, span } from "@/lib/stage";
+import { gsap, ScrollTrigger, useGSAP } from "@/lib/gsap";
+import { HIT, paintPane } from "@/lib/pane";
+import { playStage, span } from "@/lib/stage";
 import "@/app/effects/shattered-glass.css";
 
 type Point = [number, number];
@@ -18,8 +19,10 @@ type Shard = {
   flip: number;
 };
 
-const RINGS = [0, 0.07, 0.17, 0.32, 0.54, 1.1];
-const SECTORS = 13;
+const RINGS = [0, 0.03, 0.07, 0.13, 0.21, 0.32, 0.47, 0.7, 1.1];
+const SECTORS = 19;
+// the share of the run spent cracking: --crack over the pinned 160svh in shattered-glass.css
+const BREAK = 0.25;
 
 // cuts a polygon down to the w x h pane (Sutherland-Hodgman)
 function trim(shape: Point[], w: number, h: number) {
@@ -64,48 +67,9 @@ export default function ShatteredGlass() {
     let shards: Shard[] = [];
     let hit: Point = [0, 0];
 
-    const paint = () => {
-      const g = pane.getContext("2d");
-      if (!g) return;
-      pane.width = w * dpr;
-      pane.height = h * dpr;
-      g.scale(dpr, dpr);
-      const tint = g.createLinearGradient(0, 0, w, h);
-      tint.addColorStop(0, "#2a2f30");
-      tint.addColorStop(0.5, "#15181a");
-      tint.addColorStop(1, "#232728");
-      g.fillStyle = tint;
-      g.fillRect(0, 0, w, h);
-      g.fillStyle = "rgba(255,255,255,0.045)";
-      for (const [x, size] of [
-        [0.1, 0.16],
-        [0.3, 0.05],
-        [0.68, 0.2],
-      ]) {
-        g.beginPath();
-        g.moveTo(x * w + h * 0.35, 0);
-        g.lineTo((x + size) * w + h * 0.35, 0);
-        g.lineTo((x + size) * w - h * 0.35, h);
-        g.lineTo(x * w - h * 0.35, h);
-        g.fill();
-      }
-      const family = getComputedStyle(canvas).fontFamily;
-      const lines = w < 700 ? ["THE", "HEADLINES"] : ["THE HEADLINES"];
-      g.font = `900 100px ${family}`;
-      const widest = Math.max(...lines.map((l) => g.measureText(l).width));
-      const size = Math.min((w * 0.84 * 100) / widest, h * 0.3);
-      g.font = `900 ${size}px ${family}`;
-      g.textAlign = "center";
-      g.textBaseline = "middle";
-      g.fillStyle = "#e8e1d3";
-      lines.forEach((l, i) => {
-        g.fillText(l, w / 2, h / 2 + (i - (lines.length - 1) / 2) * size);
-      });
-    };
-
     const cut = () => {
       const rand = gsap.utils.random;
-      hit = [w * 0.56, h * 0.46];
+      hit = [w * HIT.x, h * HIT.y];
       const far = Math.hypot(w, h);
       const turns = Array.from(
         { length: SECTORS },
@@ -134,7 +98,7 @@ export default function ShatteredGlass() {
           const cx = xs.reduce((a, b) => a + b, 0) / xs.length;
           const cy = ys.reduce((a, b) => a + b, 0) / ys.length;
           const away = Math.atan2(cy - hit[1], cx - hit[0]);
-          const push = far * rand(0.1, 0.34);
+          const push = far * rand(0.75, 1.35);
           shards.push({
             shape,
             box: [x, y, Math.max(...xs) - x, Math.max(...ys) - y],
@@ -142,9 +106,9 @@ export default function ShatteredGlass() {
             cy,
             dx: Math.cos(away) * push,
             dy: Math.sin(away) * push,
-            near: rand(-0.45, 0.9),
-            spin: rand(-1.5, 1.5),
-            flip: rand(0.6, 2.4),
+            near: rand(-0.3, 1.5),
+            spin: rand(-2.6, 2.6),
+            flip: rand(0.8, 4),
           });
         }
       // nearer pieces are drawn over further ones
@@ -157,41 +121,58 @@ export default function ShatteredGlass() {
       ctx.closePath();
     };
 
+    // what the bullet leaves: a dark hole in crushed white glass
+    const hole = () => {
+      const r = Math.max(7, Math.min(w, h) * 0.013);
+      const dust = ctx.createRadialGradient(...hit, r * 0.6, ...hit, r * 5);
+      dust.addColorStop(0, "rgba(236,242,243,0.95)");
+      dust.addColorStop(0.3, "rgba(226,236,238,0.4)");
+      dust.addColorStop(1, "rgba(226,236,238,0)");
+      ctx.fillStyle = dust;
+      ctx.fillRect(hit[0] - r * 5, hit[1] - r * 5, r * 10, r * 10);
+      ctx.fillStyle = "#050505";
+      ctx.beginPath();
+      ctx.arc(hit[0], hit[1], r, 0, Math.PI * 2);
+      ctx.fill();
+    };
+
     const render = (p: number) => {
       last = p;
       if (!w) return;
-      const crack = span(p, 0.12, 0.28);
-      const out = 1 - (1 - span(p, 0.3, 0.56)) ** 3;
-      const burst = out * (1 - smooth(span(p, 0.6, 0.88)));
-      const scar = crack * (1 - span(p, 0.9, 1));
+      const crack = 1 - (1 - span(p, 0.005, BREAK * 0.7)) ** 3;
+      const burst = 1 - (1 - span(p, BREAK, 1)) ** 1.6;
+      const fade = 1 - span(burst, 0.72, 1);
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       ctx.clearRect(0, 0, w, h);
       ctx.lineWidth = 1;
 
       if (burst < 0.0005) {
         ctx.drawImage(pane, 0, 0, w, h);
-        if (!scar) return;
+        if (!crack) return;
         ctx.save();
         ctx.beginPath();
-        ctx.arc(hit[0], hit[1], crack ** 2 * Math.hypot(w, h), 0, Math.PI * 2);
+        ctx.arc(hit[0], hit[1], crack * Math.hypot(w, h), 0, Math.PI * 2);
         ctx.clip();
-        ctx.strokeStyle = `rgba(226,236,238,${0.6 * scar})`;
+        ctx.strokeStyle = `rgba(226,236,238,${0.35 + 0.35 * crack})`;
         for (const s of shards) {
           outline(s.shape);
           ctx.stroke();
         }
         ctx.restore();
+        hole();
         return;
       }
 
+      if (!fade) return;
       for (const s of shards) {
         const turn = Math.cos(s.flip * burst * 2);
         const size = 1 + s.near * burst;
         const [x, y, bw, bh] = s.box;
         ctx.save();
+        ctx.globalAlpha = fade;
         ctx.translate(
           s.cx + s.dx * burst * (1 + s.near),
-          s.cy + s.dy * burst * (1 + s.near) + burst * burst * h * 0.08,
+          s.cy + s.dy * burst * (1 + s.near) + burst * burst * h * 0.3,
         );
         ctx.rotate(s.spin * burst);
         ctx.scale(size * turn, size);
@@ -214,7 +195,7 @@ export default function ShatteredGlass() {
         ctx.fillStyle = `rgba(220,232,236,${0.22 * (1 - Math.abs(turn))})`;
         ctx.fillRect(x, y, bw, bh);
         ctx.restore();
-        ctx.strokeStyle = `rgba(226,236,238,${0.35 + 0.25 * scar})`;
+        ctx.strokeStyle = `rgba(226,236,238,0.6)`;
         ctx.stroke();
         ctx.restore();
       }
@@ -222,6 +203,15 @@ export default function ShatteredGlass() {
 
     playStage(run, render, () => {
       let alive = true;
+      // read from the real scroll position: render runs half a second behind it
+      const live = ScrollTrigger.create({
+        trigger: run,
+        start: "top top",
+        end: "max",
+        onToggle: (self) => run.toggleAttribute("data-live", self.isActive),
+        onRefresh: (self) =>
+          run.toggleAttribute("data-live", self.progress > 0),
+      });
       const fit = () => {
         w = canvas.clientWidth;
         h = canvas.clientHeight;
@@ -229,7 +219,7 @@ export default function ShatteredGlass() {
         canvas.width = w * dpr;
         canvas.height = h * dpr;
         if (!w || !h) return;
-        paint();
+        paintPane(pane, w, h, dpr, getComputedStyle(canvas).fontFamily);
         cut();
         render(last);
       };
@@ -239,6 +229,8 @@ export default function ShatteredGlass() {
       });
       return () => {
         alive = false;
+        live.kill();
+        run.removeAttribute("data-live");
         ro.disconnect();
         w = 0;
       };

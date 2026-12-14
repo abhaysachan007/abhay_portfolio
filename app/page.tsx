@@ -16,10 +16,12 @@ import InterrogationLamp from "@/components/InterrogationLamp";
 import LiveWire from "@/components/LiveWire";
 import MotionRoot from "@/components/MotionRoot";
 import Nav from "@/components/Nav";
+import NightFlight from "@/components/NightFlight";
 import Preloader from "@/components/Preloader";
 import RainGlass from "@/components/RainGlass";
 import SceneCanvas from "@/components/SceneCanvas";
 import ShatteredGlass from "@/components/ShatteredGlass";
+import SniperShot from "@/components/SniperShot";
 import VaultDoor from "@/components/VaultDoor";
 import WaxSeal from "@/components/WaxSeal";
 import {
@@ -342,8 +344,11 @@ export default function Home() {
           </div>
         </section>
 
+        <NightFlight />
+
         <EvidenceWall />
 
+        <SniperShot />
         <ShatteredGlass />
 
         {/* chapter IV — the headlines: proof straight after the work */}
@@ -352,6 +357,7 @@ export default function Home() {
           className="ch headlines-wrap"
           data-scene
           data-hud
+          data-land="0.16"
         >
           <div className="stage headlines">
             <div className="wrap headlines-inner">

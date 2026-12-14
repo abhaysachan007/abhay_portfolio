@@ -1,0 +1,77 @@
+.sniper-run {
+  display: none;
+}
+/* same gate as TALL in lib/stage.ts */
+@media (min-width: 1024px), (min-height: 740px) {
+  .fx .sniper-run {
+    position: relative;
+    z-index: 2;
+    display: block;
+    height: 560svh;
+    background: var(--soot);
+  }
+  .sniper-stage {
+    position: sticky;
+    top: 0;
+    height: 100svh;
+    overflow: hidden;
+    background: var(--soot);
+  }
+  .sniper-stage canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+    font-family: var(--f-display);
+  }
+  .sniper-roof {
+    position: absolute;
+    inset: 0;
+    /* the push-in aims at the eyepiece */
+    transform-origin: 54% 66%;
+    will-change: transform;
+  }
+  .sniper-man {
+    --w: max(86vw, 620px);
+    position: absolute;
+    bottom: 0;
+    left: 50%;
+    width: var(--w);
+    overflow: visible;
+    translate: -54% 0;
+  }
+  .sniper-rim {
+    opacity: 0.8;
+  }
+  .sniper-scope {
+    --r: min(40svh, 46vw);
+    --open: calc(var(--r) * (0.3 + 0.7 * var(--iris, 0)));
+    position: absolute;
+    inset: 0;
+    visibility: hidden;
+    background: radial-gradient(
+      circle at center,
+      transparent calc(var(--open) * 0.72),
+      rgb(0 0 0 / 0.35) calc(var(--open) * 0.92),
+      #020202 var(--open)
+    );
+  }
+  .sniper-scope svg {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: calc(var(--r) * 2);
+    height: calc(var(--r) * 2);
+    translate: -50% -50%;
+    opacity: var(--iris, 0);
+  }
+  .sniper-flash {
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(circle, #fff6df 20%, #ffb964 75%, #c8731f);
+    opacity: 0;
+  }
+  /* the glass takes over this exact frame, so the street behind it can go */
+  .sniper-run:has(+ .glass-run[data-live]) {
+    visibility: hidden;
+  }
+}

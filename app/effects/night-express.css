@@ -1,0 +1,52 @@
+.train-title {
+  width: 100%;
+  max-width: var(--max);
+  margin-inline: auto;
+  padding-inline: var(--pad);
+}
+.train-stage canvas {
+  display: none;
+}
+/* same gate as TALL in lib/stage.ts */
+@media (min-width: 1024px), (min-height: 740px) {
+  .fx .train-run {
+    height: 380svh;
+  }
+  .fx .train-stage {
+    position: sticky;
+    top: 0;
+    display: flex;
+    align-items: flex-start;
+    height: 100svh;
+    overflow: hidden;
+  }
+  .fx .train-stage canvas {
+    position: absolute;
+    inset: 0;
+    display: block;
+    width: 100%;
+    height: 100%;
+    font-family: var(--f-display);
+    pointer-events: none;
+  }
+  .fx .train-title .chapter-card {
+    margin-bottom: 0;
+  }
+  .fx .train-title .chapter-sub {
+    color: var(--bone);
+  }
+  .fx .record-wrap {
+    padding-top: 0;
+  }
+  .fx .train-run {
+    margin-bottom: 96px;
+  }
+  .fx .train-stage {
+    padding-top: calc(var(--nav-h) + 6svh);
+    background: #0d0b09;
+  }
+  .fx .train-title {
+    position: relative;
+    z-index: 1;
+  }
+}

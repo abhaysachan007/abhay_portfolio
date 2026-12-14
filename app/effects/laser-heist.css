@@ -1,0 +1,54 @@
+.heist-title {
+  width: 100%;
+  max-width: var(--max);
+  margin-inline: auto;
+  padding-inline: var(--pad);
+}
+.heist-stage canvas {
+  display: none;
+}
+/* same gate as TALL in lib/stage.ts */
+@media (min-width: 1024px), (min-height: 740px) {
+  .fx .heist-run {
+    height: 340svh;
+  }
+  .fx .heist-stage {
+    position: sticky;
+    top: 0;
+    display: flex;
+    align-items: center;
+    height: 100svh;
+    overflow: hidden;
+  }
+  .fx .heist-stage canvas {
+    position: absolute;
+    inset: 0;
+    display: block;
+    width: 100%;
+    height: 100%;
+    font-family: var(--f-display);
+    pointer-events: none;
+  }
+  .fx .heist-title .chapter-card {
+    margin-bottom: 0;
+  }
+  .fx .heist-title .chapter-sub {
+    color: var(--bone);
+  }
+  .fx .heist-title {
+    text-align: center;
+  }
+  .fx .heist-title .chapter-num {
+    justify-content: center;
+  }
+  .fx .heist-title .chapter-title::after {
+    margin-inline: auto;
+    background: linear-gradient(90deg, transparent, var(--brass), transparent);
+  }
+  .fx .heist-title .chapter-sub {
+    margin-inline: auto;
+  }
+  .fx .job-wrap {
+    padding-top: 0;
+  }
+}

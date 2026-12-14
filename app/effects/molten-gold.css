@@ -1,0 +1,24 @@
+.fx .hero-name {
+  position: relative;
+}
+.hero-pour {
+  position: absolute;
+  z-index: 2;
+  max-width: none;
+  pointer-events: none;
+}
+/* once the pour has set, both words are the same metal */
+.hero-name.is-cast .hero-word {
+  background: linear-gradient(
+    176deg,
+    #ffe7a8 8%,
+    #dcae58 34%,
+    #94692a 58%,
+    #c9984a 76%,
+    #f3d48c 96%
+  );
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  text-shadow: none;
+}

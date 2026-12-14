@@ -51,6 +51,6 @@ export function landingY(el: HTMLElement) {
     : el.querySelector<HTMLElement>("[data-land]");
   const target = run ?? el;
   const top = target.getBoundingClientRect().top + window.scrollY;
-  const rest = run ? pinned(run) * Number(run.dataset.land || 1) : 0;
+  const rest = run ? pinned(run) * (Number(run.dataset.land) || 1) : 0;
   return rest > 1 ? top + rest : top;
 }

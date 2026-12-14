@@ -207,6 +207,26 @@ test.describe("with motion on", () => {
     expect(hit).toBe("bank");
   });
 
+  test("hovering the email never changes the page height", async ({ page }) => {
+    await page.goto("/");
+    await ready(page);
+    await page.locator(".nav-links").getByText("Offer").click();
+    await emailIsReachable(page);
+    await page.mouse.move(2, 2);
+    await page.waitForTimeout(1000);
+    const heights = await page.evaluate(async () => {
+      const email = document.querySelector(".finale-email");
+      const seen = new Set([document.documentElement.scrollHeight]);
+      email?.dispatchEvent(new MouseEvent("mouseenter"));
+      for (let i = 0; i < 60; i++) {
+        await new Promise(requestAnimationFrame);
+        seen.add(document.documentElement.scrollHeight);
+      }
+      return seen.size;
+    });
+    expect(heights).toBe(1);
+  });
+
   test("a quick tap on the wax seal opens the letter", async ({ page }) => {
     await page.goto("/");
     await ready(page);
@@ -337,4 +357,89 @@ test.describe("with motion on", () => {
       await expect(last).toBeInViewport({ ratio: 1, timeout: 300 });
     }).toPass({ timeout: 6000 });
   });
+});
+
+const withMotion = async (page: Page) => {
+  await page.addInitScript(() => localStorage.setItem("motion", "on"));
+  await page.goto("/");
+  await ready(page);
+};
+
+test("a chapter link lands past its film, on the content", async ({ page }) => {
+  test.setTimeout(90_000);
+  await withMotion(page);
+  for (const [id, run] of [
+    ["job", ".heist-run"],
+    ["operations", ".burn-run"],
+    ["record", ".train-run"],
+  ]) {
+    await page.evaluate((to) => {
+      const a = document.createElement("a");
+      a.href = `#${to}`;
+      document.body.append(a);
+      a.click();
+      a.remove();
+    }, id);
+    // the stage is at the end of its run, not the start
+    await expect
+      .poll(
+        () =>
+          page.evaluate((s) => {
+            const r = document.querySelector(s)?.getBoundingClientRect();
+            return r ? Math.abs(r.bottom - innerHeight) < 4 : false;
+          }, run),
+        { timeout: 15_000 },
+      )
+      .toBe(true);
+    await expect(page.locator(`${run} .chapter-title`)).toBeInViewport();
+  }
+});
+
+test("the glass breaks straight into the first newspaper", async ({ page }) => {
+  test.setTimeout(60_000);
+  await withMotion(page);
+  await jumpToEnd(page, ".sniper-run");
+  await page.mouse.wheel(0, 60);
+  // the pane covers the street, and the chapter never shows its title a second time
+  await expect(page.locator(".glass-run")).toHaveAttribute("data-live", "");
+  const title = await page.locator("#headlines .chapter-title").boundingBox();
+  expect(title?.width).toBeLessThan(4);
+  await jumpToEnd(page, ".glass-run");
+  await expect(page.locator(".paper").first()).toBeVisible();
+  await expect(page.locator(".paper").first()).toBeInViewport();
+  const gone = await page
+    .locator(".sniper-run")
+    .evaluate((e) => getComputedStyle(e).visibility);
+  expect(gone).toBe("hidden");
+});
+
+test("every film draws, and the poured name ends as real text", async ({
+  page,
+}) => {
+  test.setTimeout(150_000);
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  page.on("console", (m) => m.type() === "error" && errors.push(m.text()));
+  await withMotion(page);
+  await expect(page.locator(".hero-pour")).toHaveCount(0, { timeout: 40_000 });
+  for (const word of await page.locator(".hero-word").all())
+    await expect(word).toHaveCSS("opacity", "1");
+  for (const run of ["heist", "burn", "flight", "sniper", "train", "money"]) {
+    await jumpToEnd(page, `.${run}-run`);
+    // three stamps its canvas once a renderer is attached
+    await expect(page.locator(`.${run}-stage canvas[data-engine]`)).toBeVisible(
+      { timeout: 20_000 },
+    );
+  }
+  expect(errors).toEqual([]);
+});
+
+test("motion off shows every chapter title and no film", async ({ page }) => {
+  await page.goto("/");
+  for (const title of await page.locator(".chapter-title").all())
+    expect((await title.boundingBox())?.height).toBeGreaterThan(20);
+  for (const run of ["sniper", "glass", "flight", "money"])
+    await expect(page.locator(`.${run}-run`)).toBeHidden();
+  for (const run of ["heist", "burn", "train"])
+    await expect(page.locator(`.${run}-stage canvas`)).toBeHidden();
 });

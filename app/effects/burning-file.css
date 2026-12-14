@@ -1,0 +1,54 @@
+.burn-title {
+  width: 100%;
+  max-width: var(--max);
+  margin-inline: auto;
+  padding-inline: var(--pad);
+}
+.burn-stage canvas {
+  display: none;
+}
+/* same gate as TALL in lib/stage.ts */
+@media (min-width: 1024px), (min-height: 740px) {
+  .fx .burn-run {
+    height: 320svh;
+  }
+  .fx .burn-stage {
+    position: sticky;
+    top: 0;
+    display: flex;
+    align-items: center;
+    height: 100svh;
+    overflow: hidden;
+  }
+  .fx .burn-stage canvas {
+    position: absolute;
+    inset: 0;
+    display: block;
+    width: 100%;
+    height: 100%;
+    font-family: var(--f-display);
+    pointer-events: none;
+  }
+  .fx .burn-title .chapter-card {
+    margin-bottom: 0;
+  }
+  .fx .burn-title .chapter-sub {
+    color: var(--bone);
+  }
+  .fx .burn-title {
+    text-align: center;
+  }
+  .fx .burn-title .chapter-num {
+    justify-content: center;
+  }
+  .fx .burn-title .chapter-title::after {
+    margin-inline: auto;
+    background: linear-gradient(90deg, transparent, var(--brass), transparent);
+  }
+  .fx .burn-title .chapter-sub {
+    margin-inline: auto;
+  }
+  .fx .ops-wrap {
+    padding-top: 0;
+  }
+}

@@ -2678,9 +2678,11 @@ html:has(.case-dialog[open]) {
   display: inline-block;
   max-width: 100%;
   padding-block: 10px;
-  font: 900 clamp(24px, 6.5vw, 104px) / 1.05 var(--f-display);
+  font: 900 clamp(18px, 6.5vw, 96px) / 1.05 var(--f-display);
   color: var(--amber);
-  overflow-wrap: anywhere;
+  /* the hover scramble uses wider letters; a second line would move the page */
+  white-space: nowrap;
+  overflow-x: clip;
   background-size: 0% 3px;
   background-position: 0 calc(100% - 8px);
 }

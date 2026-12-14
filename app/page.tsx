@@ -1,3 +1,4 @@
+import BurningFile from "@/components/BurningFile";
 import CardDeck from "@/components/CardDeck";
 import CaseDialog from "@/components/CaseDialog";
 import CaseMap from "@/components/CaseMap";
@@ -13,9 +14,12 @@ import GetawayDrive from "@/components/GetawayDrive";
 import Hud from "@/components/Hud";
 import Interrogation from "@/components/Interrogation";
 import InterrogationLamp from "@/components/InterrogationLamp";
+import LaserHeist from "@/components/LaserHeist";
 import LiveWire from "@/components/LiveWire";
+import MoneyStorm from "@/components/MoneyStorm";
 import MotionRoot from "@/components/MotionRoot";
 import Nav from "@/components/Nav";
+import NightExpress from "@/components/NightExpress";
 import NightFlight from "@/components/NightFlight";
 import Preloader from "@/components/Preloader";
 import RainGlass from "@/components/RainGlass";
@@ -225,10 +229,12 @@ export default function Home() {
 
         {/* chapter II — the big job: a dossier opens */}
         <section id="job" className="ch job-wrap" data-hud>
+          <LaserHeist>
+            <ChapterCard id="job" />
+          </LaserHeist>
           <div className="job-pin" data-scene>
             <div className="stage job">
               <div className="wrap job-inner">
-                <ChapterCard id="job" />
                 <div className="dossier">
                   <div className="dossier-cover" aria-hidden="true">
                     <span className="dossier-tab cond">Case file 01</span>
@@ -305,10 +311,10 @@ export default function Home() {
 
         {/* chapter III — operations: horizontal evidence board */}
         <section id="operations" className="ch ops-wrap" data-scene data-hud>
+          <BurningFile>
+            <ChapterCard id="operations" />
+          </BurningFile>
           <div className="ops">
-            <div className="wrap ops-head">
-              <ChapterCard id="operations" />
-            </div>
             <div className="board">
               <svg className="board-string" aria-hidden="true">
                 <path className="board-string-path" />
@@ -428,8 +434,10 @@ export default function Home() {
 
         {/* chapter VII — the record: rap-sheet timeline */}
         <section id="record" className="ch section record-wrap opaque" data-hud>
-          <div className="wrap">
+          <NightExpress>
             <ChapterCard id="record" />
+          </NightExpress>
+          <div className="wrap">
             <div className="timeline">
               <svg className="tl-line" aria-hidden="true">
                 <path className="tl-line-path" />
@@ -486,6 +494,7 @@ export default function Home() {
               <WaxSeal />
             </div>
           </VaultDoor>
+          <MoneyStorm />
           <div className="credits">
             <div className="wrap credits-inner">
               <p className="credits-title">Sachan &amp; Co.</p>

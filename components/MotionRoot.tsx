@@ -1,6 +1,8 @@
 "use client";
 
+import "@/app/effects/molten-gold.css";
 import Lenis from "lenis";
+import type { goldFilm as GoldFilm } from "@/lib/goldFilm";
 import {
   GLYPHS,
   gsap,
@@ -175,9 +177,35 @@ function heroTargets() {
   };
 }
 
+type Gold = {
+  canvas: HTMLCanvasElement;
+  film: NonNullable<ReturnType<typeof GoldFilm>>;
+} | null;
+
+// a canvas over the whole first screen, inside the name so it scales with it
+function pourGold(goldFilm: typeof GoldFilm): Gold {
+  const { name, words } = heroTargets();
+  if (!name || words.length !== 2 || window.scrollY > 40) return null;
+  const box = name.getBoundingClientRect();
+  const canvas = document.createElement("canvas");
+  canvas.className = "hero-pour";
+  canvas.setAttribute("aria-hidden", "true");
+  Object.assign(canvas.style, {
+    left: `${-box.left}px`,
+    top: `${-box.top}px`,
+    width: `${document.documentElement.clientWidth}px`,
+    height: `${window.innerHeight}px`,
+  });
+  name.appendChild(canvas);
+  const film = goldFilm(canvas, words);
+  if (film) return { canvas, film };
+  canvas.remove();
+  return null;
+}
+
 // freeze-frame slam. Runs from the preloader's callback, inside its scoped gsap
 // context, so every target is an element, never a selector string.
-function heroIntro() {
+function heroIntro(gold: Gold = null) {
   const { name, words, caption, fades, stats, rows: lineup } = heroTargets();
   if (heroPlayed || !name) return;
   heroPlayed = true;
@@ -208,7 +236,29 @@ function heroIntro() {
       { scaleX: 1, duration: 1.1, stagger: 0.1, ease: "power3.inOut" },
       0,
     );
-  words.forEach((w, i) => {
+  if (gold) {
+    const pour = { p: 0 };
+    name.classList.add("is-cast");
+    tl.to(
+      pour,
+      {
+        p: 1,
+        duration: 3.6,
+        ease: "none",
+        onUpdate: () => gold.film.draw(pour.p, gsap.ticker.time),
+      },
+      0,
+    )
+      .to(words, { autoAlpha: 1, duration: 0.5, ease: "none" }, 3.1)
+      .to(gold.canvas, { opacity: 0, duration: 0.5, ease: "none" }, 3.4)
+      .call(() => {
+        gold.film.dispose();
+        gold.canvas.remove();
+      })
+      // the rest of the page need not wait for the metal to cool
+      .addLabel("set", 1.7);
+  }
+  (gold ? [] : words).forEach((w, i) => {
     const at = i * 0.3;
     tl.fromTo(
       w,
@@ -250,7 +300,7 @@ function heroIntro() {
       duration: 0.32,
       ease: "power4.out",
     },
-    ">-0.1",
+    gold ? "set" : ">-0.1",
   );
   if (split)
     tl.fromTo(
@@ -347,9 +397,24 @@ export default function MotionRoot() {
       gsap.set([...fades, ...stats], { autoAlpha: 0 });
       gsap.set(rows, { scaleX: 0, transformOrigin: "0% 50%" });
     }
+    // fetched while the preloader is up, so the pour can start as the bars part
+    const metal =
+      fx && !heroPlayed
+        ? Promise.race([
+            Promise.all([import("@/lib/goldFilm"), document.fonts.ready]),
+            new Promise<null>((r) => setTimeout(r, 6000, null)),
+          ])
+        : null;
     const startHero = () => {
       lenis.start();
-      heroIntro();
+      if (!metal) heroIntro();
+      else {
+        gsap.set(heroTargets().words, { autoAlpha: 0 });
+        metal
+          .then((m) => m && pourGold(m[0].goldFilm))
+          .catch(() => null)
+          .then(heroIntro);
+      }
       const el = document.getElementById(window.location.hash.slice(1));
       if (el?.matches("[data-land]") || el?.querySelector("[data-land]"))
         lenis.scrollTo(landingY(el), { immediate: true, force: true });
@@ -1044,7 +1109,7 @@ export default function MotionRoot() {
           const tl = gsap.timeline({
             defaults: { ease: "none" },
             scrollTrigger: {
-              trigger: opsWrap,
+              trigger: one(".ops", opsWrap) ?? opsWrap,
               pin: true,
               start: "top top",
               end: () => `+=${dist()}`,

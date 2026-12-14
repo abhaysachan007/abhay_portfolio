@@ -36,7 +36,7 @@ export function playFilm(
       if (!film) return;
       // a slow graphics chip gets fewer pixels, not fewer frames
       pace += (Math.min(delta, 100) - pace) * 0.06;
-      if (pace > 24 && ratio > 0.65) {
+      if (pace > 22 && ratio > 0.5) {
         ratio *= 0.82;
         pace = 14;
         fit();

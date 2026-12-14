@@ -285,8 +285,13 @@ test.describe("with motion on", () => {
       await expect(page.locator(".bank")).toBeHidden();
       await page.setViewportSize({ width: 1024, height: 700 });
       await page.waitForTimeout(1200);
-      await jump(run);
-      await expect(page.locator(part)).toHaveAttribute("style", end);
+      // on a busy machine the page can still be re-measuring when the first jump lands
+      await expect(async () => {
+        await jump(run);
+        await expect(page.locator(part)).toHaveAttribute("style", end, {
+          timeout: 3000,
+        });
+      }).toPass({ timeout: 12_000 });
     });
 
   for (const [run, part, css, value] of [

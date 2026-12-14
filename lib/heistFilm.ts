@@ -14,8 +14,8 @@ const ROOM = `
     float B = dot(rd, u), C = dot(u, u), D = dot(rd, w), E = dot(u, w);
     float s = clamp((E - B * D) / max(C - B * B, .0001), 0., 1.);
     t = dot(a + u * s - ro, rd);
-    if (t < .05 || t > wall) return 9.;
-    return length(ro + rd * t - (a + u * s));
+    if (t < .05) return 9.;
+    return length(ro + rd * t - (a + u * s)) + .35 * smoothstep(wall, wall + .7, t);
   }
   void main() {
     vec2 uv = (vUv * 2. - 1.) * vec2(uSize.x / uSize.y, 1.);
